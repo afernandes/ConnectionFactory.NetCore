@@ -186,7 +186,7 @@ dotnet run --project samples/Playground -c Release
 dotnet run --project tests/ConnectionFactory.PerformanceTests -c Release -- --filter '*'
 ```
 
-Configure `CF_TEST_POSTGRESQL`, `CF_TEST_SQLSERVER`, `CF_TEST_ORACLE`, `CF_TEST_ORACLEXE` e `CF_TEST_FIREBIRD` com as conexões dos bancos de teste que deseja incluir. Oracle e Firebird precisam de permissão para criar e remover tabelas de nomes exclusivos. Os testes PostgreSQL usam tabelas temporárias de sessão. No SQL Server, o teste de identidade cria tabelas e um trigger em uma transação revertida no `tempdb`. SQLite e DuckDB executam em memória. O teste do SQL Server Compact usa um arquivo temporário no Windows x64.
+Configure `CF_TEST_POSTGRESQL`, `CF_TEST_SQLSERVER`, `CF_TEST_ORACLE`, `CF_TEST_ORACLEXE` e `CF_TEST_FIREBIRD` com as conexões dos bancos de teste que deseja incluir. Oracle e Firebird precisam de permissão para criar e remover tabelas de nomes exclusivos. Os testes PostgreSQL usam tabelas temporárias de sessão; sem `CF_TEST_POSTGRESQL`, defina `CF_TEST_TESTCONTAINERS=true` para que a suíte suba um PostgreSQL descartável no Docker via Testcontainers. No SQL Server, o teste de identidade cria tabelas e um trigger em uma transação revertida no `tempdb`. SQLite e DuckDB executam em memória. O teste do SQL Server Compact usa um arquivo temporário no Windows x64.
 
 A evolução da sessão inclui comparações das consultas frias e aquecidas, da escrita em lote, da associação de parâmetros e do streaming. [Medições nos dois bancos](docs/evolucao-sessao-medicoes.md)
 

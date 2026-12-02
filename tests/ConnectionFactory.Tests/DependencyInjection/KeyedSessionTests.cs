@@ -2,7 +2,6 @@ using ConnectionFactory;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 
 namespace ConnectionFactory.Tests;
 
@@ -75,11 +74,7 @@ public sealed class KeyedSessionTests
     public Task QueryMultipleAsync_SqlServerESqlite_UsaDriverDaChave() =>
         VerifyTwoDrivers(() => new SqlConnection(Environment.GetEnvironmentVariable("CF_TEST_SQLSERVER")), "SELECT @@SPID");
 
-    [PostgreSqlFact, Trait("Provider", "PostgreSQL")]
-    public Task QueryMultipleAsync_PostgreSqlESqlite_UsaDriverDaChave() =>
-        VerifyTwoDrivers(() => new NpgsqlConnection(Environment.GetEnvironmentVariable("CF_TEST_POSTGRESQL")), "SELECT pg_backend_pid()");
-
-    private static async Task VerifyTwoDrivers(Func<System.Data.Common.DbConnection> createServer, string serverQuery)
+    internal static async Task VerifyTwoDrivers(Func<System.Data.Common.DbConnection> createServer, string serverQuery)
     {
         var services = new ServiceCollection();
         services.AddKeyedConnectionFactory("local", _ => Memory());

@@ -21,14 +21,7 @@ public sealed class SessionFeatureTests
         await VerifyWrites(connection, "#pedido");
     }
 
-    [PostgreSqlFact]
-    public async Task ExecuteMany_PostgreSql_RespeitaCardinalidadeETransacaoExterna()
-    {
-        await using var connection = new Npgsql.NpgsqlConnection(Environment.GetEnvironmentVariable("CF_TEST_POSTGRESQL"));
-        await VerifyWrites(connection, "pedido", temporary: true);
-    }
-
-    private static async Task VerifyWrites(DbConnection db, string table, bool temporary = false)
+    internal static async Task VerifyWrites(DbConnection db, string table, bool temporary = false)
     {
         await db.OpenAsync();
         await using var setup = new CfConnection(db, null, leaveOpen: true);
