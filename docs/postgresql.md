@@ -12,7 +12,7 @@ var id = await session.QuerySingleAsync<long>(insert, cancellationToken: cancell
 
 Em `Sql.List`, preserve o tipo da coleção. Por exemplo, passe `Array.Empty<int>()` para uma coluna `integer` ou `Array.Empty<Guid>()` para uma coluna `uuid`. Se a aplicação recebe uma lista sem tipo ou de `object`, converta-a para o tipo da coluna antes de compor o filtro. Assim `IN` devolve falso e `NOT IN` devolve verdadeiro para uma lista vazia, inclusive quando a coluna contém `NULL`.
 
-Para gravar um instante em `timestamptz`, passe um `DateTimeOffset` com deslocamento zero. Para valores monetários em `numeric`, use `decimal`. Encerre o bloco da transação após commit ou rollback. Uma sessão que recebe uma conexão já aberta com `leaveOpen: true` devolve ao chamador a conexão aberta. [Tipos no Npgsql](https://www.npgsql.org/doc/types/basic.html)
+Para gravar um instante em `timestamptz`, passe um `DateTimeOffset` com deslocamento zero. Para valores monetários em `numeric`, use `decimal`. Parâmetros enum chegam ao Npgsql como o enum CLR: registre o tipo com `NpgsqlDataSourceBuilder.MapEnum<T>()` para colunas enum nativas, ou um conversor em `SessionOptions.Converters` para gravar o valor inteiro. Encerre o bloco da transação após commit ou rollback. Uma sessão que recebe uma conexão já aberta com `leaveOpen: true` devolve ao chamador a conexão aberta. [Tipos no Npgsql](https://www.npgsql.org/doc/types/basic.html)
 
 ## Reproduzir a validação
 
