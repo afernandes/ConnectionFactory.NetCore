@@ -100,6 +100,10 @@ public partial class CfConnection : ICfConnection
     public CfTransaction CreateTransaction(IsolationLevel isolationLevel = IsolationLevel.Unspecified) =>
         new(BeginTransaction(isolationLevel));
 
+    public async Task<CfTransaction> CreateTransactionAsync(IsolationLevel isolationLevel = IsolationLevel.Unspecified,
+        CancellationToken cancellationToken = default) =>
+        new(await BeginTransactionAsync(isolationLevel, cancellationToken).ConfigureAwait(false));
+
     public CfCommand CreateCfCommand(int commandTimeout = -1) => new(this, commandTimeout);
 
     public void Dispose()
