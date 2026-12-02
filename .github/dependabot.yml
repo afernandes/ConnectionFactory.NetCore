@@ -13,6 +13,10 @@ updates:
       # (ex.: 11.x) deixam de ter alvo net8/net9 e forçariam os consumidores a subir.
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
+      # O analisador embutido no pacote precisa carregar no Roslyn do SDK mais antigo
+      # suportado (.NET 8 = 4.8). Uma versão maior faz o compilador ignorá-lo (CS8032).
+      - dependency-name: "Microsoft.CodeAnalysis*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
