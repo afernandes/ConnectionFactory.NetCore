@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/marca/tramasql/logo/tramasql-assinatura-horizontal-escuro.svg">
+    <img alt="TramaSql" src="docs/marca/tramasql/logo/tramasql-assinatura-horizontal.svg" height="72">
+  </picture>
+</p>
+
 # ConnectionFactory.NetCore
 
 ADO.NET command helpers targeting .NET Standard 2.0. Microsoft.Extensions dependencies use the compatible 8.0 line.

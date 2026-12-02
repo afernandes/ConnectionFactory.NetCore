@@ -6,7 +6,12 @@
     <PackageId>ConnectionFactory.NetCore</PackageId>
     <Product>ConnectionFactory.NetCore</Product>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <PackageIcon>tramasql-nuget-128.png</PackageIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\docs\marca\tramasql\logo\tramasql-nuget-128.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
 
   <ItemGroup>    
     <PackageReference Include="Microsoft.CSharp" Version="4.7.0" />

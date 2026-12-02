@@ -9,6 +9,7 @@
     <licenseUrl>https://github.com/afernandes/ConnectionFactory.NetCore/blob/master/LICENSE.md</licenseUrl>
     <projectUrl>http://afernandes.github.io/ConnectionFactory.NetCore/</projectUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <icon>images\tramasql-nuget-128.png</icon>
     <description>Functions similar to iBATIS and Dapper, but without XML</description>
     <releaseNotes>ExecuteScalar, QueryForObject, QueryForList, ExecuteReader, ExecuteNonQuery</releaseNotes>
     <copyright>Copyright 2017</copyright>
@@ -16,5 +17,6 @@
   </metadata>
   <files>
 	<file src="lib\**" target="lib\" />
+	<file src="..\docs\marca\tramasql\logo\tramasql-nuget-128.png" target="images\" />
   </files>
 </package>
