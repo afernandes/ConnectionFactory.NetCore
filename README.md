@@ -126,6 +126,8 @@ O padrão de uma sessão é compatível. Uma sessão estrita aceita exceções p
 
 ## Conexões, transações e diagnóstico
 
+Na fachada `CfCommand`, o logger em nível `Debug` registra o nome da operação e, em caso de erro, o tipo da exceção. O registro preserva os valores dos parâmetros em sigilo e permite que uma sequência de parâmetros seja enumerada uma única vez durante a vinculação. As falhas do provedor podem ser propagadas diretamente. [Contratos da fachada em .NET 8](test/ConnectionFactory.NetCore.Tests/CommandTests.cs) · [Comportamento na migração](docs/migracao-v2.md)
+
 O construtor padrão transfere a propriedade da conexão à sessão. Use `new CfConnection(db, dialect, leaveOpen: true)` para emprestar uma conexão. Ao descartar a sessão, uma conexão emprestada que já estava aberta continua aberta. Uma que a sessão precisou abrir é fechada. Use uma sessão por fluxo de execução e consuma um leitor por vez. Caches de projeção são compartilhados entre sessões.
 
 ```csharp
