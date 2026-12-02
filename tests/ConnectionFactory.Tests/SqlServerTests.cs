@@ -160,7 +160,9 @@ public sealed class SqlServerTests
     {
         await using var session = Open();
         // Force the first result onto the wire before SQL Server starts waiting.
-        var query = Sql.Text("SELECT TOP (4000) 1 FROM sys.all_objects a CROSS JOIN sys.all_objects b; WAITFOR DELAY '00:00:08'; SELECT 2");
+        // Rows come from a constant tally, not catalog views: reading sys.all_objects deadlocks with DDL from parallel tests.
+        var query = Sql.Text("WITH n AS (SELECT v.x FROM (VALUES (1),(1),(1),(1),(1),(1),(1),(1),(1),(1)) v(x)) "
+            + "SELECT TOP (4000) 1 FROM n a CROSS JOIN n b CROSS JOIN n c CROSS JOIN n d; WAITFOR DELAY '00:00:08'; SELECT 2");
         await using var grids = await session.QueryMultipleAsync(query);
         using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(250));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => grids.ReadAsync<int>(cancel.Token));
