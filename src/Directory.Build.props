@@ -1,0 +1,42 @@
+<Project>
+  <!--
+    Versão e metadados comuns a todos os pacotes publicados a partir de src/.
+    A versão é a única fonte da verdade para o release: a tag vX.Y.Z[-sufixo]
+    precisa ser idêntica a ela, ou o workflow de publicação falha.
+  -->
+  <PropertyGroup Label="Versão">
+    <Version>2.0.0-preview.7</Version>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Metadados do pacote">
+    <Authors>Anderson Fernandes do Nascimento</Authors>
+    <Copyright>Copyright © Anderson Fernandes do Nascimento</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/afernandes/ConnectionFactory.NetCore</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/afernandes/ConnectionFactory.NetCore</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReleaseNotes>https://github.com/afernandes/ConnectionFactory.NetCore/releases</PackageReleaseNotes>
+    <PackageIcon>tramasql-nuget-128.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <EnablePackageValidation>true</EnablePackageValidation>
+  </PropertyGroup>
+
+  <PropertyGroup Label="SourceLink e símbolos">
+    <!-- O SDK do .NET 8+ já inclui o SourceLink do GitHub; basta ligar a publicação da URL. -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Build de CI" Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(IsPackable)' != 'false'">
+    <None Include="$(MSBuildThisFileDirectory)../docs/marca/tramasql/logo/tramasql-nuget-128.png"
+          Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+</Project>

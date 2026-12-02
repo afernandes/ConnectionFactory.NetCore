@@ -11,7 +11,7 @@ Micro-ORM para aplicações .NET que escrevem SQL diretamente. A mesma sessão e
 
 ## Primeira consulta
 
-Instale `ConnectionFactory.NetCore` e o provedor ADO.NET da sua aplicação. Para experimentar a prévia a partir deste repositório, gere o pacote com `dotnet pack src/ConnectionFactory -c Release -o artifacts/package` e use essa pasta como fonte NuGet. O Playground executa consultas completas com SQLite em memória.
+Instale `ConnectionFactory.NetCore` e o provedor ADO.NET da sua aplicação. Para experimentar a prévia a partir deste repositório, gere o pacote com `dotnet pack src/ConnectionFactory -c Release -o artifacts/package` e use essa pasta como fonte NuGet. O Playground executa consultas completas com SQLite em memória. O processo de versão e publicação no NuGet está em [Publicação no NuGet](docs/publicacao-nuget.md).
 
 ```csharp
 using ConnectionFactory;
