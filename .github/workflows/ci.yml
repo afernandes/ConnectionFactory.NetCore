@@ -15,7 +15,7 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
@@ -65,7 +65,7 @@ jobs:
         run: dotnet test tests/ConnectionFactory.Tests -c Release -p:NpgsqlVersion=11.0.0 --filter "Provider=PostgreSQL"
       - name: Check out the target branch for API comparison
         if: github.event_name == 'pull_request'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: .api-baseline
