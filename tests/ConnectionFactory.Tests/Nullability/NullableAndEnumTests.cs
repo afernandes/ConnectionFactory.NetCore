@@ -119,7 +119,7 @@ public sealed class NullableAndEnumTests
     }
 
     [Fact]
-    public void Execute_ParametroEnum_EnviaValorSubjacenteAoProvedor()
+    public void Execute_ParametroEnumSemConversor_EntregaEnumNativoAoProvedor()
     {
         object? enviado = null;
         using var session = new CfConnection(new SqliteConnection("Data Source=:memory:"))
@@ -129,8 +129,7 @@ public sealed class NullableAndEnumTests
 
         Assert.Equal(3L, session.QuerySingle<long>(Sql.Text("SELECT @situacao", new { situacao = SituacaoPedido.Cancelado })));
 
-        Assert.IsType<int>(enviado);
-        Assert.Equal(3, enviado);
+        Assert.Equal(SituacaoPedido.Cancelado, Assert.IsType<SituacaoPedido>(enviado));
     }
 
     [Fact]

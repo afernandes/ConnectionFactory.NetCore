@@ -1,6 +1,5 @@
 using System.Data;
 using System.Data.Common;
-using System.Globalization;
 
 namespace ConnectionFactory;
 
@@ -62,18 +61,8 @@ public sealed class SqlCommandBinding : ISqlParameterSink
 
         parameter = command.CreateParameter();
         parameter.ParameterName = parameterName;
-        parameter.Value = ToProviderValue(value, options.Converters);
+        parameter.Value = value is DBNull ? DBNull.Value : options.Converters?.ToProvider(value) ?? value;
         return parameter;
-    }
-
-    private static object ToProviderValue(object value, TypeConverters? converters)
-    {
-        if (value is DBNull) return DBNull.Value;
-        var converted = converters?.ToProvider(value) ?? value;
-        // Providers such as Npgsql reject unmapped CLR enums; send the underlying integral value instead.
-        return converted is Enum
-            ? Convert.ChangeType(converted, Enum.GetUnderlyingType(converted.GetType()), CultureInfo.InvariantCulture)
-            : converted;
     }
 
     internal static void CopyOutputs(List<(CfParameter Target, DbParameter Bound)>? outputs)

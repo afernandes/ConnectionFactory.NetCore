@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using Npgsql;
 
 namespace ConnectionFactory.Tests;
@@ -163,9 +164,12 @@ public sealed class PostgreSqlTests(PostgreSqlFixture database)
     }
 
     [PostgreSqlFact]
-    public async Task ExecuteAsync_ParametrosEnumENulo_GravaValorSubjacenteEDbNullNoPostgreSql()
+    public async Task ExecuteAsync_EnumComConversorParaInteiro_GravaValorSubjacenteEDbNullNoPostgreSql()
     {
-        await using var session = new CfConnection(CreateConnection());
+        var conversores = TypeConverters.Empty.With(
+            valor => (SituacaoPedido)Convert.ToInt32(valor, CultureInfo.InvariantCulture),
+            situacao => (int)situacao);
+        await using var session = new CfConnection(CreateConnection()) { Options = new SessionOptions { Converters = conversores } };
         await session.ExecuteAsync("""
             CREATE TEMP TABLE pedido (id bigint NOT NULL, situacao integer NOT NULL, situacao_anterior integer NULL)
             """);
@@ -178,7 +182,42 @@ public sealed class PostgreSqlTests(PostgreSqlFixture database)
 
         Assert.Equal([SituacaoPedido.Cancelado, SituacaoPedido.Aberto], pedidos.Select(p => p.Situacao));
         Assert.Equal([null, SituacaoPedido.Faturado], pedidos.Select(p => p.SituacaoAnterior));
-        Assert.Equal(1, await session.QuerySingleAsync<int>("SELECT count(*)::int FROM pedido WHERE situacao_anterior IS NULL"));
+        Assert.Equal(new[] { 3, 1 }, await session.QueryAsync<int>("SELECT situacao FROM pedido ORDER BY id"));
+    }
+
+    [PostgreSqlFact]
+    public async Task ExecuteAsync_EnumMapeadoNoNpgsql_PreservaTipoEnumNativoNoPostgreSql()
+    {
+        string tipo = "situacao_pedido_" + Guid.NewGuid().ToString("N");
+        await using (var setup = new CfConnection(CreateConnection()))
+            await setup.ExecuteAsync($"CREATE TYPE {tipo} AS ENUM ('aberto', 'faturado', 'cancelado')");
+        try
+        {
+            var builder = new NpgsqlDataSourceBuilder(database.ConnectionString);
+            builder.MapEnum<SituacaoPedido>(tipo);
+            await using var dataSource = builder.Build();
+            await using var session = new CfConnection(dataSource.CreateConnection());
+            await session.ExecuteAsync($"CREATE TEMP TABLE pedido (id bigint NOT NULL, situacao {tipo} NOT NULL, situacao_anterior {tipo} NULL)");
+
+            const string insert = "INSERT INTO pedido VALUES (@id, @situacao, @anterior)";
+            await session.ExecuteAsync(Sql.Text(insert, new { id = 1L, situacao = SituacaoPedido.Faturado, anterior = (SituacaoPedido?)SituacaoPedido.Aberto }));
+            await session.ExecuteAsync(Sql.Text(insert, new { id = 2L, situacao = SituacaoPedido.Cancelado, anterior = (SituacaoPedido?)null }));
+
+            var pedidos = await session.QueryAsync<PedidoSituacao>(
+                "SELECT id, situacao, situacao_anterior AS SituacaoAnterior FROM pedido ORDER BY id", Strict);
+            var filtrado = await session.QuerySingleAsync<long>(Sql.Text("SELECT id FROM pedido WHERE situacao = @situacao",
+                new { situacao = SituacaoPedido.Cancelado }));
+
+            Assert.Equal([SituacaoPedido.Faturado, SituacaoPedido.Cancelado], pedidos.Select(p => p.Situacao));
+            Assert.Equal([SituacaoPedido.Aberto, null], pedidos.Select(p => p.SituacaoAnterior));
+            Assert.Equal(2L, filtrado);
+            Assert.Equal(new[] { "faturado", "cancelado" }, await session.QueryAsync<string>("SELECT situacao::text FROM pedido ORDER BY id"));
+        }
+        finally
+        {
+            await using var cleanup = new CfConnection(CreateConnection());
+            await cleanup.ExecuteAsync($"DROP TYPE IF EXISTS {tipo} CASCADE");
+        }
     }
 
     [PostgreSqlFact]
