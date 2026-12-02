@@ -31,7 +31,7 @@ Na referência, o perfil curto agrupava todas as iterações de um método em um
 | Implementação | Mediana, 15 processos | Bytes/op no MemoryDiagnoser | Mediana dos bytes na thread, 30 primeiras chamadas |
 | --- | ---: | ---: | ---: |
 | Dapper | 32,86 ms | 123.216 B | 154.596 B |
-| ConnectionFactory estrito | 32,39 ms | 100.768 B | 118.608 B |
+| TramaSql estrito | 32,39 ms | 100.768 B | 118.608 B |
 
 O estrito alocou **22.448 B a menos** por operação no diagnóstico de memória. A medição direta envolve a primeira chamada síncrona em cada processo e exclui a conferência posterior dos 1.000 pares de valores. Em 30 rodadas frias, a mediana das razões de latência foi **0,9043× contra o Dapper** e **0,9759× contra a DLL anterior**. Os intervalos pelas estatísticas de ordem 10 e 21 foram 0,8353× a 0,9579× e 0,9355× a 1,0770×, respectivamente. Os caches de páginas do banco e do sistema operacional podem permanecer aquecidos.
 

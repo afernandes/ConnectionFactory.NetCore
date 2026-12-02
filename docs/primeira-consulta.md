@@ -40,11 +40,11 @@ Cada célula de tempo é a mediana de dez primeiras consultas em processos novos
 
 O controle do Dapper nesse ensaio mediu 25,44 e 26,37 ms para 1 e 1.000 linhas no SQLite, e 34,64 e 37,91 ms no SQL Server. O maior ganho absoluto em modo estrito foi de 8,32 ms na leitura de uma linha no SQLite. A ordem alternada ajuda a reduzir a influência das variações do ambiente entre execuções inteiras do BenchmarkDotNet.
 
-## ConnectionFactory e Dapper após a alteração
+## TramaSql e Dapper após a alteração
 
-Medianas do BenchmarkDotNet. A coluna Dapper usa `Query<T>` com configuração padrão. As colunas compatível e estrito usam a mesma API de consulta do ConnectionFactory. O arquivo de resultados inclui também ADO.NET manual e o protótipo que acrescenta verificações específicas ao Dapper para este DTO.
+Medianas do BenchmarkDotNet. A coluna Dapper usa `Query<T>` com configuração padrão. As colunas compatível e estrito usam a mesma API de consulta do TramaSql. O arquivo de resultados inclui também ADO.NET manual e o protótipo que acrescenta verificações específicas ao Dapper para este DTO.
 
-| Banco | Cache | Linhas | Dapper | ConnectionFactory compatível | ConnectionFactory estrito |
+| Banco | Cache | Linhas | Dapper | TramaSql compatível | TramaSql estrito |
 | --- | --- | ---: | ---: | ---: | ---: |
 | SQLite | Frio | 1 | 25,02 ms | 28,59 ms | 29,57 ms |
 | SQLite | Frio | 100 | 21,15 ms | 24,96 ms | 26,69 ms |
@@ -65,9 +65,9 @@ No SQLite aquecido com 1.000 linhas, o modo compatível levou **1,29×** o tempo
 
 ### Alocação para 1.000 linhas
 
-Bytes gerenciados por operação reportados pelo `MemoryDiagnoser`. Os dois modos do ConnectionFactory tiveram a mesma alocação dentro de cada perfil.
+Bytes gerenciados por operação reportados pelo `MemoryDiagnoser`. Os dois modos do TramaSql tiveram a mesma alocação dentro de cada perfil.
 
-| Banco | Cache | Dapper | ConnectionFactory compatível ou estrito |
+| Banco | Cache | Dapper | TramaSql compatível ou estrito |
 | --- | --- | ---: | ---: |
 | SQLite | Frio | 121.520 B | 123.000 B |
 | SQLite | Aquecido | 121.472 B | 121.312 B |
@@ -82,19 +82,19 @@ O BenchmarkDotNet 0.15.8 executou o mesmo SQL parametrizado, ordenado por chave,
 
 - **Cache frio.** Três processos separados por caso, uma primeira invocação por processo, sem aquecimento. A conexão já estava aberta e a tabela já continha 1.000 pedidos. O preparo usou Dapper `Execute`. A medição inclui o primeiro uso da consulta tipada e do leitor. O cache de páginas do banco e o cache do sistema operacional puderam ser reaproveitados.
 - **Cache aquecido.** BenchmarkDotNet ShortRun com três iterações de aquecimento e três medidas. Cada iteração agrupa múltiplas consultas. Os quatro perfis de provedor e cache rodaram em sequência.
-- **Comparação entre versões.** A base foi uma cópia dos fontes imediatamente anteriores à alteração. Como o tempo do próprio Dapper variou entre séries completas, o ensaio antes/depois alternou cinco casos em dez rodadas com 1 e 1.000 linhas. Cada caso rodou em processo novo, com o mesmo executável e diretório. Só o assembly do ConnectionFactory foi alternado entre as versões. O executor conferiu o resultado da primeira leitura de cada processo.
+- **Comparação entre versões.** A base foi uma cópia dos fontes imediatamente anteriores à alteração. Como o tempo do próprio Dapper variou entre séries completas, o ensaio antes/depois alternou cinco casos em dez rodadas com 1 e 1.000 linhas. Cada caso rodou em processo novo, com o mesmo executável e diretório. Só o assembly do TramaSql foi alternado entre as versões. O executor conferiu o resultado da primeira leitura de cada processo.
 - **Ambiente.** Windows 11 x64, Intel Core i7-12700H, SDK 11.0.100 e runtime .NET 10.0.15 em Release. Dapper 2.1.79, Microsoft.Data.Sqlite.Core 10.0.14 com banco em memória, Microsoft.Data.SqlClient 7.1.0 e SQL Server LocalDB 17.0.4025.3 na mesma máquina.
 
 Execute na raiz do repositório, em PowerShell, com uma instância LocalDB disponível.
 
 ```powershell
-$project = 'tests/ConnectionFactory.PerformanceTests'
+$project = 'tests/TramaSql.PerformanceTests'
 dotnet build $project -c Release
 foreach ($provider in 'sqlite', 'sqlserver') {
     if ($provider -eq 'sqlite') {
-        Remove-Item Env:CF_BENCH_SQLSERVER -ErrorAction SilentlyContinue
+        Remove-Item Env:TRAMASQL_BENCH_SQLSERVER -ErrorAction SilentlyContinue
     } else {
-        $env:CF_BENCH_SQLSERVER = 'Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Initial Catalog=tempdb;Encrypt=false'
+        $env:TRAMASQL_BENCH_SQLSERVER = 'Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Initial Catalog=tempdb;Encrypt=false'
     }
 
     dotnet run --no-build -c Release --project $project -- --verify

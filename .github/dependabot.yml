@@ -2,9 +2,9 @@ version: 2
 updates:
   - package-ecosystem: nuget
     directories:
-      - /src/ConnectionFactory
-      - /tests/ConnectionFactory.Tests
-      - /tests/ConnectionFactory.PerformanceTests
+      - /src/TramaSql
+      - /tests/TramaSql.Tests
+      - /tests/TramaSql.PerformanceTests
       - /samples/Playground
     schedule:
       interval: weekly

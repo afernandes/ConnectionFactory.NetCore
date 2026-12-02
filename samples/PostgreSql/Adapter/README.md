@@ -1,4 +1,4 @@
-# ConnectionFactory.Samples.PostgreSqlAdapter
+# TramaSql.Samples.PostgreSqlAdapter
 
 Este pacote de exemplo usa Npgsql para enviar valores `JsonElement` como parâmetros PostgreSQL `jsonb` e reconhecer transações concluídas. A configuração se aplica à sessão criada pelo adaptador.
 
@@ -15,4 +15,4 @@ var tipo = await session.QuerySingleAsync<string>(
 // tipo == "jsonb"
 ```
 
-Para participar de uma transação aberta pela aplicação, passe `PostgreSqlAdapter.Options` a `CfConnection.FromTransaction(connection, transaction, options)`. A aplicação continua responsável pelo commit, rollback e descarte dessa transação.
+Para participar de uma transação aberta pela aplicação, passe `PostgreSqlAdapter.Options` a `TramaSqlConnection.FromTransaction(connection, transaction, options)`. A aplicação continua responsável pelo commit, rollback e descarte dessa transação.

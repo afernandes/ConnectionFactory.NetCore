@@ -12,10 +12,10 @@
     <Authors>Anderson Fernandes do Nascimento</Authors>
     <Copyright>Copyright © Anderson Fernandes do Nascimento</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/afernandes/ConnectionFactory.NetCore</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/afernandes/ConnectionFactory.NetCore</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/afernandes/TramaSql</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/afernandes/TramaSql</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageReleaseNotes>https://github.com/afernandes/ConnectionFactory.NetCore/releases</PackageReleaseNotes>
+    <PackageReleaseNotes>https://github.com/afernandes/TramaSql/releases</PackageReleaseNotes>
     <PackageIcon>tramasql-nuget-128.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>

@@ -1,10 +1,10 @@
-using ConnectionFactory;
+using TramaSql;
 using Npgsql;
 using PostgreSqlSample.Adapter;
 using System.Text.Json;
 
-var connectionString = Environment.GetEnvironmentVariable("CF_TEST_POSTGRESQL")
-    ?? throw new InvalidOperationException("Defina CF_TEST_POSTGRESQL com a conexão do banco de teste.");
+var connectionString = Environment.GetEnvironmentVariable("TRAMASQL_TEST_POSTGRESQL")
+    ?? throw new InvalidOperationException("Defina TRAMASQL_TEST_POSTGRESQL com a conexão do banco de teste.");
 await using var dataSource = NpgsqlDataSource.Create(connectionString);
 await using var session = dataSource.CreateConnection().CreateSession();
 await session.ExecuteAsync("CREATE TEMP TABLE pedido (id bigint GENERATED ALWAYS AS IDENTITY, total numeric(12,2))");

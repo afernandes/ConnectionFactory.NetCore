@@ -1,10 +1,10 @@
 # Leitura de propriedades no modo compatível
 
-Com cache aquecido e 1.000 linhas, a mediana do modo compatível no SQLite foi **699,65 µs**, frente a **718,00 µs** do Dapper. A razão de **0,97×** atende ao limite de 1,25×. Na implementação anterior medida nesta rodada, a razão era 1,35×. As alocações ficaram em 121.312 B no ConnectionFactory e 121.472 B no Dapper.
+Com cache aquecido e 1.000 linhas, a mediana do modo compatível no SQLite foi **699,65 µs**, frente a **718,00 µs** do Dapper. A razão de **0,97×** atende ao limite de 1,25×. Na implementação anterior medida nesta rodada, a razão era 1,35×. As alocações ficaram em 121.312 B no TramaSql e 121.472 B no Dapper.
 
 ## Escopo e critério de aceite
 
-Comparar as medianas de `ConnectionFactoryQuery` e `DapperQuery` no SQLite em memória, com projeção aquecida de 1.000 linhas. A meta é uma razão de tempo de até 1,25. Repetir também as séries fria e aquecida no SQL Server LocalDB, com 1, 100 e 1.000 linhas, nos modos compatível e estrito. A referência é uma cópia da implementação imediatamente anterior. Cada cenário usa a mesma consulta parametrizada, DTO, conexão aberta e lista de resultados.
+Comparar as medianas de `TramaSqlQuery` e `DapperQuery` no SQLite em memória, com projeção aquecida de 1.000 linhas. A meta é uma razão de tempo de até 1,25. Repetir também as séries fria e aquecida no SQL Server LocalDB, com 1, 100 e 1.000 linhas, nos modos compatível e estrito. A referência é uma cópia da implementação imediatamente anterior. Cada cenário usa a mesma consulta parametrizada, DTO, conexão aberta e lista de resultados.
 
 ```mermaid
 flowchart LR
@@ -19,11 +19,11 @@ O plano mantém a resolução de aliases, nulabilidade, obrigatoriedade e diagn�
 
 ## Como o Dapper materializa esta consulta
 
-O pacote Dapper 2.1.79 identifica o desserializador pelo tipo e pelo esquema da projeção, incluindo nomes, tipos e ordem das colunas. Em `QueryImpl<T>`, obtém o delegado antes do laço de leitura. Para um objeto como `PedidoLinha`, gera um `DynamicMethod` com as atribuições aos membros. O ConnectionFactory já reutilizava um leitor gerado para esse DTO. [Consulta e emissão do Dapper](https://github.com/DapperLib/Dapper/blob/72a54c475f75e18cb93cba0809d00a5e6e49efd9/Dapper/SqlMapper.cs#L1198-L1250) · [Cache por projeção](https://github.com/DapperLib/Dapper/blob/72a54c475f75e18cb93cba0809d00a5e6e49efd9/Dapper/SqlMapper.TypeDeserializerCache.cs#L139-L158)
+O pacote Dapper 2.1.79 identifica o desserializador pelo tipo e pelo esquema da projeção, incluindo nomes, tipos e ordem das colunas. Em `QueryImpl<T>`, obtém o delegado antes do laço de leitura. Para um objeto como `PedidoLinha`, gera um `DynamicMethod` com as atribuições aos membros. O TramaSql já reutilizava um leitor gerado para esse DTO. [Consulta e emissão do Dapper](https://github.com/DapperLib/Dapper/blob/72a54c475f75e18cb93cba0809d00a5e6e49efd9/Dapper/SqlMapper.cs#L1198-L1250) · [Cache por projeção](https://github.com/DapperLib/Dapper/blob/72a54c475f75e18cb93cba0809d00a5e6e49efd9/Dapper/SqlMapper.TypeDeserializerCache.cs#L139-L158)
 
 Para as propriedades `long` e `string` medidas aqui, o Dapper carrega o valor pelo ordinal e testa `DBNull` no objeto já obtido. Tipos configurados para `GetFieldValue<T>` têm outro caminho. No Microsoft.Data.Sqlite, tanto `IsDBNull` quanto `GetValue` checam o estado da linha, e a obtenção do valor também consulta seu tipo SQLite. Verificar o nulo antes de pedir um valor presente duplicava parte do trabalho do provedor. [Leitura de valores no Dapper](https://github.com/DapperLib/Dapper/blob/72a54c475f75e18cb93cba0809d00a5e6e49efd9/Dapper/SqlMapper.cs#L3728-L3765) · [SqliteDataRecord](https://github.com/dotnet/efcore/blob/v10.0.14/src/Microsoft.Data.Sqlite.Core/SqliteDataRecord.cs#L45-L60) · [SqliteValueReader](https://github.com/dotnet/efcore/blob/v10.0.14/src/Microsoft.Data.Sqlite.Core/SqliteValueReader.cs#L370-L380)
 
-No ConnectionFactory, o novo leitor compatível usa `GetValue` uma vez por propriedade. Um `DBNull` pula o setter e preserva o inicializador. Um valor que já tem o tipo do membro segue para o setter. Outros tipos passam pela conversão existente com diagnóstico de coluna, ordinal, membro e tipo. A decisão pelo tipo do valor a cada linha permite ler, por exemplo, um inteiro e um decimal em texto na mesma coluna SQLite. O materializador por expressão usa a mesma regra para as propriedades graváveis após o construtor. [Tipagem dos valores no SQLite](https://sqlite.org/datatype3.html)
+No TramaSql, o novo leitor compatível usa `GetValue` uma vez por propriedade. Um `DBNull` pula o setter e preserva o inicializador. Um valor que já tem o tipo do membro segue para o setter. Outros tipos passam pela conversão existente com diagnóstico de coluna, ordinal, membro e tipo. A decisão pelo tipo do valor a cada linha permite ler, por exemplo, um inteiro e um decimal em texto na mesma coluna SQLite. O materializador por expressão usa a mesma regra para as propriedades graváveis após o construtor. [Tipagem dos valores no SQLite](https://sqlite.org/datatype3.html)
 
 A API medida devolve uma lista de objetos e strings que sobrevivem ao fechamento do leitor. O custo identificado estava nas chamadas ao provedor. A implementação usa uma variável local tipada para passar o valor ao setter e dispensa buffers auxiliares, cópias de memória e pinning.
 
@@ -46,7 +46,7 @@ Medianas das três medidas por caso. As duas últimas colunas expressam o tempo 
 | SQL Server | Frio | 100 | 19,41 ms | 20,16 ms | 20,90 ms | 1,21× | 1,04× |
 | SQL Server | Frio | 1.000 | 21,60 ms | 20,77 ms | 21,36 ms | 1,24× | 0,96× |
 
-No alvo de 1.000 linhas aquecidas no SQLite, a média também ficou dentro da meta (695,96 µs contra 710,03 µs). A alocação dos dois modos do ConnectionFactory foi de 121.312 B por consulta nas duas versões no SQLite. No SQL Server, passou de 122.681 B para 122.680 B. Na série final o Dapper alocou 121.472 B e 122.624 B, respectivamente.
+No alvo de 1.000 linhas aquecidas no SQLite, a média também ficou dentro da meta (695,96 µs contra 710,03 µs). A alocação dos dois modos do TramaSql foi de 121.312 B por consulta nas duas versões no SQLite. No SQL Server, passou de 122.681 B para 122.680 B. Na série final o Dapper alocou 121.472 B e 122.624 B, respectivamente.
 
 O ShortRun variou entre execuções inteiras. Por exemplo, com 1.000 linhas aquecidas no SQL Server, o controle Dapper passou de 546,12 µs para 209,91 µs. Atribuir essa variação inteira à mudança no materializador misturaria o efeito do código com o do ambiente. O ensaio alternado abaixo compara as duas versões ao longo das mesmas rodadas.
 
@@ -102,19 +102,19 @@ Um teste com um leitor instrumentado confirmou quatro chamadas a `GetValue` e ze
 Windows 11 x64, Intel Core i7-12700H, SDK 11.0.100, runtime .NET 10.0.15 e Release. BenchmarkDotNet 0.15.8, Dapper 2.1.79, Microsoft.Data.Sqlite.Core 10.0.14 em memória, Microsoft.Data.SqlClient 7.1.0 e SQL Server LocalDB 17.0.4025.3 na mesma máquina. Cada provedor usa a mesma tabela com 1.000 pedidos, filtro parametrizado por quantidade e ordenação por chave. O preparo usa Dapper `Execute`. Cada método retorna a lista materializada de IDs e nomes. O teste `--verify` confere valores e ordem para as cinco implementações. A abertura da conexão e a carga da tabela ficam fora da medição.
 
 - **Frio.** O BenchmarkDotNet cria três processos e mede uma primeira invocação por processo, com zero iterações de aquecimento. O cache do banco e o do sistema operacional seguem a política normal da máquina.
-- **Aquecido.** O job ShortRun executa três iterações de aquecimento e três medidas. Comparamos a mediana do ConnectionFactory com a mediana do Dapper para o mesmo banco, volume, versão e estado de cache.
+- **Aquecido.** O job ShortRun executa três iterações de aquecimento e três medidas. Comparamos a mediana do TramaSql com a mediana do Dapper para o mesmo banco, volume, versão e estado de cache.
 - **Regressões.** O ensaio adicional alterna as duas versões e o controle Dapper em dez rodadas por volume e banco, totalizando 300 processos. As cinco variantes ocupam cada posição duas vezes. Cada processo mede a primeira consulta, confere a lista inteira, aquece por pelo menos 64 consultas e 400 ms e mede nove blocos de 32 consultas. O valor aquecido de cada processo é a mediana dos nove blocos. Na tabela de regressões, a variação é a mediana das dez diferenças percentuais pareadas, calculadas contra a versão anterior da mesma rodada. Por isso ela pode diferir da variação entre duas medianas do ShortRun.
 
 Para reproduzir as séries do BenchmarkDotNet, execute os comandos na raiz do repositório, com SQL Server LocalDB disponível.
 
 ```powershell
-$project = 'tests/ConnectionFactory.PerformanceTests'
+$project = 'tests/TramaSql.PerformanceTests'
 dotnet build $project -c Release
 foreach ($provider in 'sqlite','sqlserver') {
     if ($provider -eq 'sqlserver') {
-        $env:CF_BENCH_SQLSERVER = 'Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Initial Catalog=tempdb;Encrypt=false'
+        $env:TRAMASQL_BENCH_SQLSERVER = 'Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Initial Catalog=tempdb;Encrypt=false'
     } else {
-        Remove-Item Env:CF_BENCH_SQLSERVER -ErrorAction SilentlyContinue
+        Remove-Item Env:TRAMASQL_BENCH_SQLSERVER -ErrorAction SilentlyContinue
     }
     dotnet run --no-build -c Release --project $project -- --verify
     dotnet run --no-build -c Release --project $project -- --filter '*' --exporters json --artifacts "artifacts/benchmarks/$provider-aquecido"

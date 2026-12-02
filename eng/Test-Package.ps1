@@ -9,18 +9,19 @@ param(
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path $PSScriptRoot -Parent
 $feed = (Resolve-Path -LiteralPath $PackageDirectory).Path
-$package = @(Get-ChildItem -LiteralPath $feed -Filter 'ConnectionFactory.NetCore.*.nupkg')
+$package = @(Get-ChildItem -LiteralPath $feed -Filter 'TramaSql.*.nupkg' |
+    Where-Object Name -Match '^TramaSql\.\d+\.')
 if ($package.Count -gt 1 -and !$PackageVersion) {
-    $projectPath = Join-Path $repository 'src/ConnectionFactory/ConnectionFactory.csproj'
+    $projectPath = Join-Path $repository 'src/TramaSql/TramaSql.csproj'
     $PackageVersion = (dotnet msbuild $projectPath -nologo -getProperty:PackageVersion | Select-Object -Last 1).Trim()
     if ($LASTEXITCODE) { throw 'Falha ao obter a versão do projeto.' }
 }
 if ($PackageVersion) {
-    $package = @($package | Where-Object Name -eq "ConnectionFactory.NetCore.$PackageVersion.nupkg")
+    $package = @($package | Where-Object Name -eq "TramaSql.$PackageVersion.nupkg")
 }
 if ($package.Count -ne 1) { throw 'Pacote não encontrado. Confira o diretório e a versão em -PackageVersion.' }
-$version = $package[0].Name.Substring('ConnectionFactory.NetCore.'.Length) -replace '\.nupkg$', ''
-$scratch = Join-Path ([IO.Path]::GetTempPath()) ('cf-package-' + [guid]::NewGuid().ToString('N'))
+$version = $package[0].Name.Substring('TramaSql.'.Length) -replace '\.nupkg$', ''
+$scratch = Join-Path ([IO.Path]::GetTempPath()) ('tramasql-package-' + [guid]::NewGuid().ToString('N'))
 $consumer = Join-Path $scratch 'consumer'
 $packages = Join-Path $scratch 'packages'
 $null = New-Item -ItemType Directory -Path $consumer -Force
@@ -42,9 +43,9 @@ function Use-PackageReference([xml]$projectXml, [string]$projectFile, [string]$p
 }
 
 if ($Provider -eq 'DependencyInjection') {
-    Use-PackageReference $project 'ConnectionFactory.DependencyInjection.csproj' 'ConnectionFactory.NetCore.DependencyInjection' $version
+    Use-PackageReference $project 'TramaSql.DependencyInjection.csproj' 'TramaSql.DependencyInjection' $version
 } else {
-    Use-PackageReference $project 'ConnectionFactory.csproj' 'ConnectionFactory.NetCore' $version
+    Use-PackageReference $project 'TramaSql.csproj' 'TramaSql' $version
 }
 if ($Provider -eq 'PostgreSQL') {
     $adapter = Join-Path $sample 'Adapter'
@@ -53,7 +54,7 @@ if ($Provider -eq 'PostgreSQL') {
     Copy-Item -LiteralPath (Join-Path $adapter 'README.md') -Destination $adapterOutput.FullName
     [xml]$adapterProject = Get-Content -LiteralPath (Join-Path $adapter 'PostgreSqlAdapter.csproj') -Raw
     $adapterPackageId = $adapterProject.Project.PropertyGroup.PackageId
-    Use-PackageReference $adapterProject 'ConnectionFactory.csproj' 'ConnectionFactory.NetCore' $version
+    Use-PackageReference $adapterProject 'TramaSql.csproj' 'TramaSql' $version
     $adapterPath = Join-Path $adapterOutput.FullName 'PostgreSqlAdapter.csproj'
     $adapterProject.Save($adapterPath)
     Use-PackageReference $project 'PostgreSqlAdapter.csproj' $adapterPackageId $version
@@ -63,7 +64,7 @@ $path = Join-Path $consumer 'Consumer.csproj'
 $project.Save($path)
 
 # Source mapping restricts the package under test to the local feed.
-[xml]$config = '<configuration><packageSources><clear/><add key="local" value=""/><add key="nuget" value="https://api.nuget.org/v3/index.json"/></packageSources><packageSourceMapping><packageSource key="local"><package pattern="ConnectionFactory.NetCore"/><package pattern="ConnectionFactory.NetCore.DependencyInjection"/></packageSource><packageSource key="nuget"><package pattern="*"/></packageSource></packageSourceMapping></configuration>'
+[xml]$config = '<configuration><packageSources><clear/><add key="local" value=""/><add key="nuget" value="https://api.nuget.org/v3/index.json"/></packageSources><packageSourceMapping><packageSource key="local"><package pattern="TramaSql"/><package pattern="TramaSql.DependencyInjection"/></packageSource><packageSource key="nuget"><package pattern="*"/></packageSource></packageSourceMapping></configuration>'
 $config.SelectSingleNode('//add[@key="local"]').SetAttribute('value', $feed)
 if ($Provider -eq 'PostgreSQL') {
     $localFeed = New-Item -ItemType Directory -Path (Join-Path $scratch 'feed')
@@ -92,7 +93,7 @@ $probe = Join-Path $consumer 'AnalyzerProbe.cs'
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'AnalyzerProbe.cs') -Destination $probe
 $log = & dotnet build $path -c Release --no-restore --nologo -v:q 2>&1
 if ($LASTEXITCODE) { throw ($log -join [Environment]::NewLine) }
-foreach ($rule in 'CF0001','CF0002') {
+foreach ($rule in 'TRAMASQL0001','TRAMASQL0002') {
     $expected = @(Select-String -LiteralPath $probe -Pattern "// $rule$" | ForEach-Object LineNumber)
     $actual = @($log | ForEach-Object {
         if ($_ -match "AnalyzerProbe\.cs\((\d+),\d+\).*?\b$rule\b") { [int]$Matches[1] }

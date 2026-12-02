@@ -1,14 +1,14 @@
-using ConnectionFactory;
+using TramaSql;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 
 var services = new ServiceCollection();
-services.AddKeyedConnectionFactory("vendas", _ => new SqliteConnection("Data Source=:memory:"));
-services.AddKeyedConnectionFactory("arquivo", _ => new SqliteConnection("Data Source=:memory:"));
+services.AddKeyedTramaSql("vendas", _ => new SqliteConnection("Data Source=:memory:"));
+services.AddKeyedTramaSql("arquivo", _ => new SqliteConnection("Data Source=:memory:"));
 await using var root = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 await using var scope = root.CreateAsyncScope();
-var sales = scope.ServiceProvider.GetRequiredKeyedService<ICfConnection>("vendas");
-var archive = scope.ServiceProvider.GetRequiredKeyedService<ICfConnection>("arquivo");
+var sales = scope.ServiceProvider.GetRequiredKeyedService<ITramaSqlConnection>("vendas");
+var archive = scope.ServiceProvider.GetRequiredKeyedService<ITramaSqlConnection>("arquivo");
 await sales.ExecuteAsync(Sql.Text("CREATE TABLE pedidos (id INTEGER)"));
 await using (var tx = await sales.BeginTransactionAsync())
 {

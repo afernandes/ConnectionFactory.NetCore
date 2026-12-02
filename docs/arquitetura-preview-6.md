@@ -1,14 +1,14 @@
 # Versão 2.0.0-preview.6
 
-A integração com o contêiner do .NET está no pacote opcional `ConnectionFactory.NetCore.DependencyInjection`. A API ADO.NET de preparação de comandos, a sessão e os contratos de leitura estão em `ConnectionFactory.NetCore`. Ambos os pacotes têm assemblies para .NET 8, 9 e 10.
+A integração com o contêiner do .NET está no pacote opcional `TramaSql.DependencyInjection`. A API ADO.NET de preparação de comandos, a sessão e os contratos de leitura estão em `TramaSql`. Ambos os pacotes têm assemblies para .NET 8, 9 e 10.
 
 ## Contratos entregues
 
 | Necessidade da aplicação | API e propriedade |
 | --- | --- |
-| Um banco por escopo | `AddConnectionFactory` fornece `ICfConnection` com descarte pelo escopo. Registros repetidos preservam a primeira configuração. |
-| Vários bancos ou destinos | `AddKeyedConnectionFactory` associa conexão, opções, dialeto e fábrica à chave. A sessão padrão e cada chave são independentes. Uma fábrica substituta registrada para a chave também cria a sessão compartilhada daquela chave. |
-| Várias leituras na mesma transação | `ICfConnection.QueryMultipleAsync` é uma extensão que usa `IMultipleResultSession` da própria instância. O consumidor recebe `IQueryResults` e o descarta. As assinaturas existentes de `CfConnection` continuam retornando `QueryResults` e `Task<QueryResults>`. |
+| Um banco por escopo | `AddTramaSql` fornece `ITramaSqlConnection` com descarte pelo escopo. Registros repetidos preservam a primeira configuração. |
+| Vários bancos ou destinos | `AddKeyedTramaSql` associa conexão, opções, dialeto e fábrica à chave. A sessão padrão e cada chave são independentes. Uma fábrica substituta registrada para a chave também cria a sessão compartilhada daquela chave. |
+| Várias leituras na mesma transação | `ITramaSqlConnection.QueryMultipleAsync` é uma extensão que usa `IMultipleResultSession` da própria instância. O consumidor recebe `IQueryResults` e o descarta. As assinaturas existentes de `TramaSqlConnection` continuam retornando `QueryResults` e `Task<QueryResults>`. |
 | Executor ADO.NET próprio | `Sql.BindTo` prepara um comando da aplicação com parâmetros, conversores e regras do dialeto. `CopyOutputValues()` copia as saídas após a execução e o fechamento do leitor. |
 | Falha em uma extensão | O comando fica protegido desde a criação da atividade. Um erro do logger durante o relato da falha preserva a exceção original. O caminho de descarte tenta liberar leitor, comando e atividade. |
 
@@ -18,7 +18,7 @@ As implementações concretas de mapeamento e a fachada de compatibilidade conti
 
 A solução compilou em Release com avisos tratados como erros. Passaram **113 testes**, com zero falhas e zero ignorados, incluindo SQLite, SQL Server LocalDB e PostgreSQL 18. O teste de múltiplos bancos resolveu SQLite e SQL Server no mesmo escopo e repetiu a operação com SQLite e PostgreSQL. Outros casos verificaram transação com rollback, parâmetros de saída em SQL Server, falta da capacidade em sessão substituta e falhas nos callbacks de diagnóstico.
 
-O consumidor instalou o pacote de DI de um feed local em diretórios isolados e executou no .NET 8, 9 e 10. O consumidor do núcleo verificou também os diagnósticos CF0001 e CF0002 no .NET 10. O SDK comparou as APIs dos dois pacotes com os respectivos pacotes da prévia 5. No CI, o pack valida os frameworks contidos no pacote. Em pull requests, a comparação usa os projetos presentes na revisão de destino. [Workflow](../.github/workflows/ci.yml) · [Verificador de pacote](../eng/Test-Package.ps1)
+O consumidor instalou o pacote de DI de um feed local em diretórios isolados e executou no .NET 8, 9 e 10. O consumidor do núcleo verificou também os diagnósticos TRAMASQL0001 e TRAMASQL0002 no .NET 10. O SDK comparou as APIs dos dois pacotes com os respectivos pacotes da prévia 5. No CI, o pack valida os frameworks contidos no pacote. Em pull requests, a comparação usa os projetos presentes na revisão de destino. [Workflow](../.github/workflows/ci.yml) · [Verificador de pacote](../eng/Test-Package.ps1)
 
 ## Desempenho das consultas
 

@@ -3,13 +3,13 @@
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <PackageId>ConnectionFactory.Samples.PostgreSqlAdapter</PackageId>
-    <Description>Sample external ConnectionFactory adapter for Npgsql transactions and PostgreSQL jsonb parameters.</Description>
+    <PackageId>TramaSql.Samples.PostgreSqlAdapter</PackageId>
+    <Description>Sample external TramaSql adapter for Npgsql transactions and PostgreSQL jsonb parameters.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../src/ConnectionFactory/ConnectionFactory.csproj" />
+    <ProjectReference Include="../../../src/TramaSql/TramaSql.csproj" />
     <PackageReference Include="Npgsql" Version="10.0.4" />
     <None Update="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>

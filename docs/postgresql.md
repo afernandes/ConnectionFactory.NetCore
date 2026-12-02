@@ -2,10 +2,10 @@
 
 ## Usar no projeto
 
-Referencie `ConnectionFactory.NetCore` a partir da versão `2.0.0-preview.3` e instale `Npgsql` na aplicação. Reutilize um `NpgsqlDataSource` por configuração de banco. Crie uma sessão para cada unidade de trabalho. O dialeto padrão da biblioteca aceita os parâmetros nomeados do Npgsql. [Conexões no Npgsql](https://www.npgsql.org/doc/basic-usage.html)
+Referencie `TramaSql` a partir da versão `2.0.0-preview.3` e instale `Npgsql` na aplicação. Reutilize um `NpgsqlDataSource` por configuração de banco. Crie uma sessão para cada unidade de trabalho. O dialeto padrão da biblioteca aceita os parâmetros nomeados do Npgsql. [Conexões no Npgsql](https://www.npgsql.org/doc/basic-usage.html)
 
 ```csharp
-await using var session = new CfConnection(dataSource.CreateConnection());
+await using var session = new TramaSqlConnection(dataSource.CreateConnection());
 var insert = Sql.Interpolated($"INSERT INTO pedido (total) VALUES ({total}) RETURNING id");
 var id = await session.QuerySingleAsync<long>(insert, cancellationToken: cancellationToken);
 ```
@@ -16,12 +16,12 @@ Para gravar um instante em `timestamptz`, passe um `DateTimeOffset` com deslocam
 
 ## Reproduzir a validação
 
-Configure `CF_TEST_POSTGRESQL` com uma conexão a um banco de teste em que o usuário possa criar tabelas temporárias. A suíte de cancelamento observa apenas a consulta de outra sessão do mesmo usuário. Sem um banco próprio, defina `CF_TEST_TESTCONTAINERS=true` com o Docker em execução: a suíte sobe um contêiner `postgres:18-alpine` descartável via Testcontainers e o remove ao final. `CF_TEST_POSTGRESQL` tem precedência quando as duas variáveis estão definidas. Na raiz do repositório, execute:
+Configure `TRAMASQL_TEST_POSTGRESQL` com uma conexão a um banco de teste em que o usuário possa criar tabelas temporárias. A suíte de cancelamento observa apenas a consulta de outra sessão do mesmo usuário. Sem um banco próprio, defina `TRAMASQL_TEST_TESTCONTAINERS=true` com o Docker em execução: a suíte sobe um contêiner `postgres:18-alpine` descartável via Testcontainers e o remove ao final. `TRAMASQL_TEST_POSTGRESQL` tem precedência quando as duas variáveis estão definidas. Na raiz do repositório, execute:
 
 ```powershell
-dotnet test tests/ConnectionFactory.Tests -c Release --filter "Provider=PostgreSQL"
+dotnet test tests/TramaSql.Tests -c Release --filter "Provider=PostgreSQL"
 dotnet run --project samples/PostgreSql -c Release
-dotnet pack src/ConnectionFactory -c Release -o artifacts/package
+dotnet pack src/TramaSql -c Release -o artifacts/package
 ./eng/Test-Package.ps1 -PackageDirectory artifacts/package -Provider PostgreSQL
 ```
 
@@ -39,12 +39,12 @@ A suíte prova o cancelamento em andamento observando o comando em `pg_stat_acti
 
 ## Plano de implementação e aceite
 
-O consumidor de referência usa o pacote ConnectionFactory.NetCore, o driver Npgsql e um servidor PostgreSQL 18. A aplicação obtém uma conexão do `NpgsqlDataSource` e a entrega a `CfConnection`. Esse contrato mantém a escolha da versão do driver com a aplicação. [Conexões no Npgsql](https://www.npgsql.org/doc/basic-usage.html)
+O consumidor de referência usa o pacote TramaSql, o driver Npgsql e um servidor PostgreSQL 18. A aplicação obtém uma conexão do `NpgsqlDataSource` e a entrega a `TramaSqlConnection`. Esse contrato mantém a escolha da versão do driver com a aplicação. [Conexões no Npgsql](https://www.npgsql.org/doc/basic-usage.html)
 
 ```mermaid
 flowchart LR
     A[Consumidor do pacote] --> B[NpgsqlDataSource]
-    B --> C[CfConnection]
+    B --> C[TramaSqlConnection]
     C --> D[Composição e parâmetros]
     D --> E[PostgreSQL 18]
     E --> F[Leitor e projeção]
@@ -61,7 +61,7 @@ flowchart LR
 
 Para a chave gerada, o consumidor usa `INSERT ... RETURNING id`; o nome da coluna vem do esquema da aplicação. A expressão devolve o valor da própria linha. [Cláusula RETURNING no PostgreSQL](https://www.postgresql.org/docs/18/dml-returning.html)
 
-Os testes usam tabelas temporárias de sessão e configuração por `CF_TEST_POSTGRESQL`. A validação local usa uma instância descartável. O fluxo de integração contínua inicia PostgreSQL 18 no Linux e executa tanto a suíte quanto o consumidor do pacote.
+Os testes usam tabelas temporárias de sessão e configuração por `TRAMASQL_TEST_POSTGRESQL`. A validação local usa uma instância descartável. O fluxo de integração contínua inicia PostgreSQL 18 no Linux e executa tanto a suíte quanto o consumidor do pacote.
 
 ## Diagnóstico da versão 2.0.0-preview.2
 
@@ -72,6 +72,6 @@ Um consumidor .NET 10 externo à solução instalou o pacote do feed local e uso
 | Inserir um nome com apóstrofo e um valor `numeric(12,2)` via `Sql.Interpolated`, obter a chave com `RETURNING id` e ler um record em modo estrito | A chave, o texto e o valor decimal corresponderam aos dados inseridos. |
 | Filtrar chave inteira com `Sql.List` e dois valores | A consulta devolveu a linha esperada. |
 | Aplicar o mesmo filtro com `Array.Empty<int>()` | PostgreSQL devolveu SQLSTATE `42883`. A subconsulta vazia emitida pelo binder tem tipo `text`, incompatível com a chave `integer`. |
-| Executar outra consulta após `RollbackAsync` e o descarte da transação | `CfConnection.Transaction` acessou `NpgsqlTransaction.Connection` já descartada e lançou `ObjectDisposedException` antes de enviar a consulta ao banco. |
+| Executar outra consulta após `RollbackAsync` e o descarte da transação | `TramaSqlConnection.Transaction` acessou `NpgsqlTransaction.Connection` já descartada e lançou `ObjectDisposedException` antes de enviar a consulta ao banco. |
 
 Esses dois últimos casos orientam as primeiras correções e seus testes de regressão.

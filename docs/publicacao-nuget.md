@@ -1,6 +1,6 @@
 # Publicação no NuGet
 
-Os pacotes `ConnectionFactory.NetCore` e `ConnectionFactory.NetCore.DependencyInjection` são gerados só pelo SDK do .NET (`dotnet pack`). Não há `.nuspec`, `nuget.exe` nem scripts locais de publicação: o nuget.org recebe apenas o que o workflow [`release.yml`](../.github/workflows/release.yml) empacota a partir de uma tag.
+Os pacotes `TramaSql` e `TramaSql.DependencyInjection` são gerados só pelo SDK do .NET (`dotnet pack`). Não há `.nuspec`, `nuget.exe` nem scripts locais de publicação: o nuget.org recebe apenas o que o workflow [`release.yml`](../.github/workflows/release.yml) empacota a partir de uma tag.
 
 ## Onde ficam versão e metadados
 
@@ -32,16 +32,18 @@ A publicação usa **Trusted Publishing** (OIDC): o GitHub troca um token de cur
 
 1. No nuget.org, em **Trusted Publishing**, crie uma política com:
    - Repository owner: `afernandes`
-   - Repository: `ConnectionFactory.NetCore`
+   - Repository: `TramaSql`
    - Workflow file: `release.yml`
    - Environment: `nuget`
 2. No GitHub, em **Settings > Secrets and variables > Actions**, crie o segredo `NUGET_USER` com o seu nome de usuário do nuget.org (o nome do perfil, não o e-mail).
 3. Em **Settings > Environments**, crie o ambiente `nuget`. Recomenda-se marcar **Required reviewers** para aprovar manualmente cada publicação e limitar as tags permitidas a `v*`.
 
+Antes da primeira publicação com a nova marca, confirme que a política cobre `TramaSql` e `TramaSql.DependencyInjection` e aponta para a nova URL do repositório.
+
 ## Validar localmente
 
 ```bash
-dotnet pack src/ConnectionFactory -c Release -o artifacts/package
-dotnet pack src/ConnectionFactory.DependencyInjection -c Release -o artifacts/package
+dotnet pack src/TramaSql -c Release -o artifacts/package
+dotnet pack src/TramaSql.DependencyInjection -c Release -o artifacts/package
 pwsh ./eng/Test-Package.ps1 -PackageDirectory artifacts/package -Framework net10.0
 ```
