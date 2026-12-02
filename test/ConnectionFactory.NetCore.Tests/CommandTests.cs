@@ -1,6 +1,5 @@
 using ConnectionFactory;
 using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace ConnectionFactoryTests;
@@ -24,9 +23,8 @@ public class CommandTests
         using var database = new SqliteConnection("Data Source=:memory:");
         using var connection = new CfConnection(database);
         using var command = connection.CreateCfCommand();
-        var provider = new RecordingLoggerProvider();
-        using var loggerFactory = LoggerFactory.Create(builder => builder.AddProvider(provider));
-        command.Logger = loggerFactory.CreateLogger("ConnectionFactoryTests");
+        var logger = new RecordingLogger();
+        command.Logger = logger;
 
         command.ExecuteNonQuery(CfCommandType.Text, "CREATE TABLE items (name TEXT)");
         const string value = "quote ' ; SELECT 1 --";
@@ -37,9 +35,9 @@ public class CommandTests
         Assert.True(reader.Read());
         Assert.Equal(value, reader.GetString(0));
         Assert.False(reader.Read());
-        Assert.Contains(provider.Messages, message => message.Contains("ExecuteNonQuery"));
-        Assert.Contains(provider.Messages, message => message.Contains("ExecuteReader"));
-        Assert.DoesNotContain(provider.Messages, message => message.Contains(value));
+        Assert.Contains("Executing Execute", logger.Messages);
+        Assert.Contains("Executing ExecuteReader", logger.Messages);
+        Assert.DoesNotContain(logger.Messages, message => message.Contains(value));
     }
 
     [Fact]
@@ -48,8 +46,7 @@ public class CommandTests
         using var database = new SqliteConnection("Data Source=:memory:");
         using var connection = new CfConnection(database);
         using var command = connection.CreateCfCommand();
-        using var loggerFactory = LoggerFactory.Create(builder => builder.AddProvider(new RecordingLoggerProvider()));
-        command.Logger = loggerFactory.CreateLogger("DeferredParameters");
+        command.Logger = new RecordingLogger();
         var enumerations = 0;
         IEnumerable<CfParameter> Parameters()
         {
@@ -79,8 +76,8 @@ public class CommandTests
         using var database = new SqliteConnection("Data Source=:memory:");
         using var connection = new CfConnection(database);
         using var command = connection.CreateCfCommand();
-        using var loggerFactory = LoggerFactory.Create(builder => builder.AddProvider(new RecordingLoggerProvider()));
-        command.Logger = loggerFactory.CreateLogger("FailingDeferredParameters");
+        var logger = new RecordingLogger();
+        command.Logger = logger;
         var enumerations = 0;
         IEnumerable<CfParameter> Parameters()
         {
@@ -89,7 +86,7 @@ public class CommandTests
         }
 
         const string sql = "SELECT @value FROM missing";
-        var error = Assert.Throws<CfException>(() =>
+        var error = Assert.Throws<SqliteException>(() =>
         {
             switch (operation)
             {
@@ -98,7 +95,8 @@ public class CommandTests
                 case "reader": using (command.ExecuteReader(CfCommandType.Text, sql, Parameters())) { } break;
             }
         });
-        Assert.IsType<SqliteException>(error.InnerException);
+        Assert.Equal(1, error.SqliteErrorCode);
+        Assert.Contains(logger.Messages, message => message.Contains(nameof(SqliteException)));
         Assert.Equal(1, enumerations);
     }
 
@@ -120,30 +118,8 @@ public class CommandTests
         using var database = new SqliteConnection("Data Source=:memory:");
         using var connection = new CfConnection(database);
         using var command = connection.CreateCfCommand();
-        var error = Assert.Throws<CfException>(() =>
+        var error = Assert.Throws<SqliteException>(() =>
             command.ExecuteNonQuery(CfCommandType.Text, "INSERT INTO missing VALUES (1)"));
-        Assert.IsType<SqliteException>(error.InnerException);
-    }
-
-    public class Item
-    {
-        public long Id { get; set; }
-        public string Name { get; set; }
-    }
-
-    private sealed class RecordingLoggerProvider : ILoggerProvider
-    {
-        public List<string> Messages { get; } = new();
-        public ILogger CreateLogger(string categoryName) => new RecordingLogger(Messages);
-        public void Dispose() { }
-
-        private sealed class RecordingLogger(List<string> messages) : ILogger
-        {
-            public IDisposable BeginScope<TState>(TState state) => null;
-            public bool IsEnabled(LogLevel logLevel) => true;
-            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state,
-                Exception exception, Func<TState, Exception, string> formatter) =>
-                messages.Add(formatter(state, exception));
-        }
+        Assert.Equal(1, error.SqliteErrorCode);
     }
 }

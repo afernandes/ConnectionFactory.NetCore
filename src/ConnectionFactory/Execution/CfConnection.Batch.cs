@@ -1,0 +1,54 @@
+namespace ConnectionFactory;
+
+public partial class CfConnection
+{
+    /// <summary>Executes one text command per item and returns the affected row count, or -1 if unknown.</summary>
+    public int ExecuteMany<T>(string sql, IEnumerable<T> items, QueryOptions? options = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sql);
+        ArgumentNullException.ThrowIfNull(items);
+        using var iterator = items.GetEnumerator();
+        if (!iterator.MoveNext()) return 0;
+
+        return Run(Sql.Text(sql, iterator.Current), options, "ExecuteMany", lease =>
+        {
+            int total = 0;
+            do
+            {
+                total = AddAffected(total, lease.Command.ExecuteNonQuery());
+                lease.CompleteItem();
+                if (!iterator.MoveNext()) return total;
+                lease.BindNext(iterator.Current, Dialect);
+                Options.ConfigureCommand?.Invoke(lease.Command);
+            } while (true);
+        }, completeOutputsPerItem: true);
+    }
+
+    public async Task<int> ExecuteManyAsync<T>(string sql, IEnumerable<T> items, QueryOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sql);
+        ArgumentNullException.ThrowIfNull(items);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var iterator = items.GetEnumerator();
+        if (!iterator.MoveNext()) return 0;
+
+        return await RunAsync(Sql.Text(sql, iterator.Current), options, "ExecuteMany", async (lease, token) =>
+        {
+            int total = 0;
+            do
+            {
+                token.ThrowIfCancellationRequested();
+                total = AddAffected(total, await lease.Command.ExecuteNonQueryAsync(token).ConfigureAwait(false));
+                lease.CompleteItem();
+                token.ThrowIfCancellationRequested();
+                if (!iterator.MoveNext()) return total;
+                lease.BindNext(iterator.Current, Dialect);
+                Options.ConfigureCommand?.Invoke(lease.Command);
+            } while (true);
+        }, cancellationToken, completeOutputsPerItem: true).ConfigureAwait(false);
+    }
+
+    private static int AddAffected(int total, int count) =>
+        total < 0 || count < 0 ? -1 : checked(total + count);
+}
