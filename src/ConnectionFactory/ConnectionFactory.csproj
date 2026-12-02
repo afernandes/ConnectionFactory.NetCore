@@ -11,10 +11,12 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/afernandes/ConnectionFactory.NetCore</RepositoryUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>tramasql-nuget-128.png</PackageIcon>
     <PackageTags>data;sql;micro-orm;ado.net</PackageTags>
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackSqlAnalyzer</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../../docs/marca/tramasql/logo/tramasql-nuget-128.png" Pack="true" PackagePath="/" Visible="false" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.3" />
     <ProjectReference Include="../ConnectionFactory.Analyzers/ConnectionFactory.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <InternalsVisibleTo Include="ConnectionFactory.Tests" />

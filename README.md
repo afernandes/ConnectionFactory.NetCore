@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/marca/tramasql/logo/tramasql-assinatura-horizontal-escuro.svg">
+    <img alt="TramaSql" src="docs/marca/tramasql/logo/tramasql-assinatura-horizontal.svg" height="72">
+  </picture>
+</p>
+
 # ConnectionFactory.NetCore
 
 Micro-ORM para aplicações .NET que escrevem SQL diretamente. A mesma sessão executa comandos, materializa escalares e records, valida projeções e lê grandes resultados sob demanda. O pacote usa ADO.NET e aceita o provedor instalado pela aplicação.
