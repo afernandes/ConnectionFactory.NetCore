@@ -59,7 +59,7 @@ jobs:
 
       - name: Testes (SQLite)
         run: |
-          dotnet test test/ConnectionFactory.NetCore.Tests/ConnectionFactory.NetCore.Tests.csproj -c Release --no-build
+          dotnet test test/ConnectionFactory.NetCore.Tests/ConnectionFactory.NetCore.Tests.csproj -c Release
           dotnet test tests/ConnectionFactory.Tests -c Release --no-build --filter "Provider!=SqlServer&Provider!=PostgreSQL"
 
       - name: Empacotar
