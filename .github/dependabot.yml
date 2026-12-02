@@ -8,6 +8,11 @@ updates:
       - /samples/Playground
     schedule:
       interval: weekly
+    ignore:
+      # O pacote mira net8.0;net9.0;net10.0. Versões major de Microsoft.Extensions.*
+      # (ex.: 11.x) deixam de ter alvo net8/net9 e forçariam os consumidores a subir.
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
