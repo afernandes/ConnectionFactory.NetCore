@@ -1,6 +1,6 @@
 # Logo TramaSql: Virada
 
-Logo oficial: **Virada**, a proposta 03 aprovada em 2026-12-02. As propostas e as pranchas comparativas ficam em [../propostas/claude/](../propostas/claude/). O posicionamento, o nome e o slogan estão no [README da marca](../README.md).
+Logo oficial: **Virada**, aprovada em 2026-12-02. O posicionamento, o nome e o slogan estão no [README da marca](../README.md).
 
 A marca é uma fita com meia-torção. Antes da virada a fita mostra a face da consulta e, depois dela, a face do objeto: é a mesma faixa de dados vista dos dois lados. As bordas se cruzam no centro, que é o ponto da trama.
 

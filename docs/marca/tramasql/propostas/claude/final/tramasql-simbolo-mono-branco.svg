@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 4 120 120" role="img" aria-label="TramaSql">
-  <title>TramaSql</title>
-  <path class="base" fill="#FFFFFF" d="M28 4H84V28H36V68H84V92H36V124H28C14.75 124 4 113.25 4 100V28C4 14.75 14.75 4 28 4Z"/>
-  <path class="acento" fill="#FFFFFF" d="M92 4H100C113.25 4 124 14.75 124 28V100C124 113.25 113.25 124 100 124H44V100H92V60H44V36H92Z"/>
-</svg>

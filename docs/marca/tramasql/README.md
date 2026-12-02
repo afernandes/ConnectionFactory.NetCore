@@ -4,11 +4,11 @@
 
 Micro-ORM para .NET com mapeamento estrito opcional.
 
-![TramaSql. Seu SQL, seu contrato. Exemplo de consulta que omite uma propriedade obrigatória do DTO.](arte/social.png)
+![TramaSql](logo/tramasql-social-preview.png)
 
 ## A decisão de nome
 
-Recomendo **TramaSql**. A palavra “trama” descreve como as colunas da consulta se ligam às propriedades do objeto. Também dá origem a um símbolo próprio, um T formado por duas fitas entrelaçadas. “Sql” situa a marca nas buscas e nas conversas entre desenvolvedores. O descritor “micro-ORM para .NET” completa a apresentação na primeira menção. O nome também comporta sessões, transações, dialetos e funcionalidades futuras.
+Recomendo **TramaSql**. A palavra “trama” descreve como as colunas da consulta se ligam às propriedades do objeto. Também dá origem a um símbolo próprio, a Virada: uma fita com meia-torção que liga a face da consulta à face do objeto. “Sql” situa a marca nas buscas e nas conversas entre desenvolvedores. O descritor “micro-ORM para .NET” completa a apresentação na primeira menção. O nome também comporta sessões, transações, dialetos e funcionalidades futuras.
 
 Dapper consegue usar uma palavra comum como marca. PetaPoco traz o vocabulário de seus usuários no próprio nome, com “Poco”. RepoDB usa o sufixo “DB” para situar a categoria. Essas são leituras dos nomes e de como os projetos se apresentam. Para uma biblioteca que ainda precisa ser descoberta, TramaSql aproveita as duas últimas ideias e preserva a história do projeto original, que já oferecia mapeamento de objetos a quem queria escrever SQL fora do XML. [Dapper](https://github.com/DapperLib/Dapper) · [PetaPoco](https://github.com/CollaboratingPlatypus/PetaPoco) · [RepoDB](https://github.com/mikependon/RepoDB) · [ConnectionFactory.NET original](https://github.com/afernandes/ConnectionFactory.NET)
 
@@ -42,8 +42,7 @@ Para investir na próxima versão, a prioridade de desempenho é explicar a dive
 - **Slogan em português:** Seu SQL, seu contrato.
 - **Slogan em inglês:** Your SQL. Your mapping contract.
 - **Símbolo oficial:** Virada, aprovada em 2 de dezembro de 2026. É uma fita com meia-torção que mostra a face da consulta antes da virada e a face do objeto depois dela. Cores: Tinta `#141821`, Urucum `#E4572E` e Linho `#F4F0E8`. O nome usa Instrument Sans SemiBold, convertida em contornos.
-- **Arquivos oficiais:** os SVGs para fundo claro, fundo escuro e monocromáticos, o favicon, o ícone do NuGet e a capa social estão em [logo/](logo/), com o [guia de uso](logo/README.md). As propostas comparadas estão em [propostas/claude/](propostas/claude/).
-- **Arte anterior:** a pasta [arte/](arte/) guarda a proposta anterior, com o T de duas fitas em verde-petróleo e laranja. Ela foi mantida como histórico, inclusive a capa social com o exemplo de consulta, e deve ser substituída pela Virada nas próximas peças.
+- **Arquivos oficiais:** os SVGs para fundo claro, fundo escuro e monocromáticos, o favicon, o ícone do NuGet e a capa social estão em [logo/](logo/), com o [guia de uso](logo/README.md).
 
 ## Textos prontos para o lançamento
 
@@ -69,7 +68,7 @@ Tags sugeridas para NuGet: `micro-orm`, `dotnet`, `sql`, `ado-net`, `data-mappin
 >
 > A demo roda em SQLite em memória e compara os dois comportamentos com o Dapper. Experimente omitir uma coluna e depois recolocá-la. Se isso resolver um problema real do seu projeto, conte qual consulta você escolheria para um piloto.
 
-Ao publicar o post, use a URL pública da [demonstração](demo/Program.cs) no repositório escolhido e a [capa social](arte/social.png). A partir da raiz deste checkout, com SDK .NET 10 ou compatível, o leitor pode executar:
+Ao publicar o post, use a URL pública da [demonstração](demo/Program.cs) no repositório escolhido e a [capa social](logo/tramasql-social-preview.png). A partir da raiz deste checkout, com SDK .NET 10 ou compatível, o leitor pode executar:
 
 ```powershell
 dotnet run -c Release --project docs/marca/tramasql/demo
