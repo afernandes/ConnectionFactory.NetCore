@@ -4,11 +4,23 @@ using Npgsql;
 namespace ConnectionFactory.Tests;
 
 [Trait("Provider", "PostgreSQL")]
-public sealed class PostgreSqlTests
+[Collection(PostgreSqlCollection.Name)]
+public sealed class PostgreSqlTests(PostgreSqlFixture database)
 {
     private static readonly QueryOptions Strict = new() { StrictMapping = true };
 
-    private static NpgsqlConnection CreateConnection() => new(Environment.GetEnvironmentVariable("CF_TEST_POSTGRESQL"));
+    private NpgsqlConnection CreateConnection() => database.CreateConnection();
+
+    [PostgreSqlFact]
+    public async Task ExecuteMany_PostgreSql_RespeitaCardinalidadeETransacaoExterna()
+    {
+        await using var connection = CreateConnection();
+        await SessionFeatureTests.VerifyWrites(connection, "pedido", temporary: true);
+    }
+
+    [PostgreSqlFact]
+    public Task QueryMultipleAsync_PostgreSqlESqlite_UsaDriverDaChave() =>
+        KeyedSessionTests.VerifyTwoDrivers(CreateConnection, "SELECT pg_backend_pid()");
 
     [PostgreSqlFact]
     public async Task QueryAsync_ListaInteiraVazia_RespeitaInENotInInclusiveParaNulos()
@@ -131,5 +143,80 @@ public sealed class PostgreSqlTests
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
         }
         Assert.Equal(pid, await session.QuerySingleAsync<int>("SELECT pg_backend_pid()"));
+    }
+
+    [PostgreSqlFact]
+    public async Task CreateTransaction_DescarteSemCommit_DesfazAlteracoesNoPostgreSql()
+    {
+        await using var session = new CfConnection(CreateConnection());
+        await session.ExecuteAsync("CREATE TEMP TABLE pedido (id integer NOT NULL)");
+        using (var tx = session.CreateTransaction())
+        {
+            session.Execute("INSERT INTO pedido VALUES (1)");
+            tx.Commit();
+        }
+        using (session.CreateTransaction())
+            session.Execute("INSERT INTO pedido VALUES (2)");
+
+        Assert.Null(session.Transaction);
+        Assert.Equal(new[] { 1 }, await session.QueryAsync<int>("SELECT id FROM pedido ORDER BY id"));
+    }
+
+    [PostgreSqlFact]
+    public async Task ExecuteAsync_ParametrosEnumENulo_GravaValorSubjacenteEDbNullNoPostgreSql()
+    {
+        await using var session = new CfConnection(CreateConnection());
+        await session.ExecuteAsync("""
+            CREATE TEMP TABLE pedido (id bigint NOT NULL, situacao integer NOT NULL, situacao_anterior integer NULL)
+            """);
+        const string insert = "INSERT INTO pedido VALUES (@id, @situacao, @anterior)";
+        await session.ExecuteAsync(Sql.Text(insert, new { id = 1L, situacao = SituacaoPedido.Cancelado, anterior = (SituacaoPedido?)null }));
+        await session.ExecuteAsync(Sql.Text(insert, new { id = 2L, situacao = SituacaoPedido.Aberto, anterior = (SituacaoPedido?)SituacaoPedido.Faturado }));
+
+        var pedidos = await session.QueryAsync<PedidoSituacao>(
+            "SELECT id, situacao, situacao_anterior AS SituacaoAnterior FROM pedido ORDER BY id", Strict);
+
+        Assert.Equal([SituacaoPedido.Cancelado, SituacaoPedido.Aberto], pedidos.Select(p => p.Situacao));
+        Assert.Equal([null, SituacaoPedido.Faturado], pedidos.Select(p => p.SituacaoAnterior));
+        Assert.Equal(1, await session.QuerySingleAsync<int>("SELECT count(*)::int FROM pedido WHERE situacao_anterior IS NULL"));
+    }
+
+    [PostgreSqlFact]
+    public async Task QueryAsync_RecordComMembrosAnulaveis_PreservaNulosETiposNativosNoPostgreSql()
+    {
+        await using var session = new CfConnection(CreateConnection());
+        var sql = Sql.Text("""
+            SELECT 1::bigint AS id, NULL::integer AS volumes, NULL::numeric(14,2) AS frete,
+                   NULL::timestamptz AS previstaem, NULL::text AS observacao
+            UNION ALL
+            SELECT 2, 3, 15.90, '2026-12-10T12:00:00Z'::timestamptz, 'portaria'
+            ORDER BY id
+            """);
+
+        var compativeis = await session.QueryAsync<EntregaAgendada>(sql);
+        var estritas = await session.QueryAsync<EntregaAgendada>(sql, Strict);
+
+        var esperadas = new[]
+        {
+            new EntregaAgendada(1, null, null, null, null),
+            new EntregaAgendada(2, 3, 15.90m, new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero), "portaria")
+        };
+        Assert.Equal(esperadas, compativeis);
+        Assert.Equal(esperadas, estritas);
+    }
+
+    [PostgreSqlFact]
+    public async Task QueryAsync_DinheiroComConversorEmNumeric_PreservaCentavosNoPostgreSql()
+    {
+        var conversores = TypeConverters.Empty.With(valor => Dinheiro.De((decimal)valor), dinheiro => dinheiro.Valor);
+        await using var session = new CfConnection(CreateConnection()) { Options = new SessionOptions { Converters = conversores } };
+        await session.ExecuteAsync("CREATE TEMP TABLE lancamento (id integer NOT NULL, valor numeric(14,2) NULL)");
+        var valores = new Dinheiro?[] { Dinheiro.De(1234567.895m), Dinheiro.De(0.01m), null };
+
+        for (int i = 0; i < valores.Length; i++)
+            await session.ExecuteAsync(Sql.Text("INSERT INTO lancamento VALUES (@id, @valor)", new { id = i + 1, valor = valores[i] }));
+
+        Assert.Equal(valores, await session.QueryAsync<Dinheiro?>("SELECT valor FROM lancamento ORDER BY id"));
+        Assert.Equal(1234567.91m, await session.QuerySingleAsync<decimal>("SELECT sum(valor) FROM lancamento"));
     }
 }

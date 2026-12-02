@@ -16,7 +16,7 @@ Para gravar um instante em `timestamptz`, passe um `DateTimeOffset` com deslocam
 
 ## Reproduzir a validação
 
-Configure `CF_TEST_POSTGRESQL` com uma conexão a um banco de teste em que o usuário possa criar tabelas temporárias. A suíte de cancelamento observa apenas a consulta de outra sessão do mesmo usuário. Na raiz do repositório, execute:
+Configure `CF_TEST_POSTGRESQL` com uma conexão a um banco de teste em que o usuário possa criar tabelas temporárias. A suíte de cancelamento observa apenas a consulta de outra sessão do mesmo usuário. Sem um banco próprio, defina `CF_TEST_TESTCONTAINERS=true` com o Docker em execução: a suíte sobe um contêiner `postgres:18-alpine` descartável via Testcontainers e o remove ao final. `CF_TEST_POSTGRESQL` tem precedência quando as duas variáveis estão definidas. Na raiz do repositório, execute:
 
 ```powershell
 dotnet test tests/ConnectionFactory.Tests -c Release --filter "Provider=PostgreSQL"
