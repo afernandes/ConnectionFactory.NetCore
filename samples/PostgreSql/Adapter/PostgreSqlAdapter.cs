@@ -1,4 +1,4 @@
-using ConnectionFactory;
+using TramaSql;
 using Npgsql;
 
 namespace PostgreSqlSample.Adapter;
@@ -11,6 +11,6 @@ public static class PostgreSqlAdapter
         ParameterFactory = new JsonbParameterFactory()
     };
 
-    public static CfConnection CreateSession(this NpgsqlConnection connection, bool leaveOpen = false) =>
+    public static TramaSqlConnection CreateSession(this NpgsqlConnection connection, bool leaveOpen = false) =>
         new(connection, GenericDialect.Instance, leaveOpen) { Options = Options };
 }

@@ -47,7 +47,7 @@ Uma confirmação com **24 novos pares por cenário**, alternando a versão que 
 As séries rodaram no Windows 11 x64, Intel Core i7-12700H, SDK 11.0.100 e runtime .NET 10.0.15 em Release, com BenchmarkDotNet 0.15.8, Dapper 2.1.79, Microsoft.Data.Sqlite.Core 10.0.14 e Microsoft.Data.SqlClient 7.1.0. O SQL Server LocalDB foi a instância 17.0.4025.3 local. O projeto de benchmarks usa uma tabela de 1.000 pedidos, um filtro parametrizado, ordenação por chave e duas colunas, `Id` e `Nome`. Todas as implementações retornam uma lista materializada. A conexão já está aberta. O preparo usa Dapper `Execute`. O comando `--verify` confere quantidade, ordem e valores nos dois provedores.
 
 - **Cache frio.** Três processos por caso, com uma primeira consulta medida por processo. A medição inclui a preparação e o primeiro uso do leitor tipado. O banco e o sistema operacional podem reutilizar seus caches.
-- **Cache aquecido.** O ShortRun usa três iterações de aquecimento e três medidas. A série prolongada concentra-se no SQLite com 1.000 linhas. Para as tabelas, a razão é a mediana do ConnectionFactory dividida pela mediana do Dapper no mesmo perfil.
+- **Cache aquecido.** O ShortRun usa três iterações de aquecimento e três medidas. A série prolongada concentra-se no SQLite com 1.000 linhas. Para as tabelas, a razão é a mediana do TramaSql dividida pela mediana do Dapper no mesmo perfil.
 - **Antes e depois.** O ensaio aquecido carrega as duas versões em contextos distintos do mesmo processo. Alterna blocos de consultas por 24 rodadas e repete em outro processo com a ordem inicial invertida. O ensaio frio usa processos novos e alterna a DLL anterior, a nova e o Dapper por dez rodadas de cada banco e volume. Nas comparações pareadas, a variação é a mediana das razões de cada par menos um.
 
 ## Reprodução
@@ -55,21 +55,21 @@ As séries rodaram no Windows 11 x64, Intel Core i7-12700H, SDK 11.0.100 e runti
 Na raiz do repositório, execute em PowerShell com LocalDB disponível:
 
 ```powershell
-$project = 'tests/ConnectionFactory.PerformanceTests'
+$project = 'tests/TramaSql.PerformanceTests'
 dotnet build $project -c Release
 foreach ($provider in 'sqlite','sqlserver') {
     if ($provider -eq 'sqlite') {
-        Remove-Item Env:CF_BENCH_SQLSERVER -ErrorAction SilentlyContinue
+        Remove-Item Env:TRAMASQL_BENCH_SQLSERVER -ErrorAction SilentlyContinue
     } else {
-        $env:CF_BENCH_SQLSERVER = 'Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Initial Catalog=tempdb;Encrypt=false'
+        $env:TRAMASQL_BENCH_SQLSERVER = 'Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Initial Catalog=tempdb;Encrypt=false'
     }
     dotnet run --no-build -c Release --project $project -- --verify
-    $filter = @('--filter', '*DapperQuery*', '*ConnectionFactoryQuery*', '*ConnectionFactoryStrict*', '--exporters', 'json')
+    $filter = @('--filter', '*DapperQuery*', '*TramaSqlQuery*', '*TramaSqlStrict*', '--exporters', 'json')
     dotnet run --no-build -c Release --project $project -- @filter --artifacts "artifacts/benchmarks/$provider-aquecido"
     dotnet run --no-build -c Release --project $project -- @filter --cold --artifacts "artifacts/benchmarks/$provider-frio"
 }
-Remove-Item Env:CF_BENCH_SQLSERVER -ErrorAction SilentlyContinue
-$alvo = @('--filter', '*DapperQuery*1000*', '*ConnectionFactoryQuery*1000*', '*ConnectionFactoryStrict*1000*')
+Remove-Item Env:TRAMASQL_BENCH_SQLSERVER -ErrorAction SilentlyContinue
+$alvo = @('--filter', '*DapperQuery*1000*', '*TramaSqlQuery*1000*', '*TramaSqlStrict*1000*')
 dotnet run --no-build -c Release --project $project -- @alvo --launchCount 3 --iterationCount 9 --warmupCount 5 --exporters json --artifacts 'artifacts/benchmarks/sqlite-confirmacao'
 ```
 

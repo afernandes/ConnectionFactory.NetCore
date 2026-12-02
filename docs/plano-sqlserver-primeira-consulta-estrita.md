@@ -2,7 +2,7 @@
 
 ## Meta e referência
 
-Para a consulta existente de 1.000 pedidos no SQL Server LocalDB, a mediana do tempo de `ConnectionFactoryStrict` deve ser menor ou igual à de `DapperQuery` (razão ≤ 1,00 antes do arredondamento). A referência funcional e de regressão é a DLL do NuGet `2.0.0-preview.4`. O comparador usa Dapper 2.1.79, a mesma conexão já aberta, os mesmos dados e o mesmo DTO com `Id` e `Nome`. Cada amostra fria começa em um processo novo. A medição inclui a obtenção do esquema, a criação do materializador e a leitura das 1.000 linhas.
+Para a consulta existente de 1.000 pedidos no SQL Server LocalDB, a mediana do tempo de `TramaSqlStrict` deve ser menor ou igual à de `DapperQuery` (razão ≤ 1,00 antes do arredondamento). A referência funcional e de regressão é a DLL do NuGet `2.0.0-preview.4`. O comparador usa Dapper 2.1.79, a mesma conexão já aberta, os mesmos dados e o mesmo DTO com `Id` e `Nome`. Cada amostra fria começa em um processo novo. A medição inclui a obtenção do esquema, a criação do materializador e a leitura das 1.000 linhas.
 
 Na entrega anterior, o BenchmarkDotNet registrou 26,16 ms no estrito e 21,65 ms no Dapper. O ensaio alternado registrou uma razão de 1,03×. Essa diferença entre métodos justifica usar mais processos e alternar a ordem das bibliotecas. [Resultados da prévia 4](paridade-provedores.md#desempenho)
 

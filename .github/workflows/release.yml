@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           tag="${GITHUB_REF_NAME#v}"
-          for project in src/ConnectionFactory/ConnectionFactory.csproj src/ConnectionFactory.DependencyInjection/ConnectionFactory.DependencyInjection.csproj; do
+          for project in src/TramaSql/TramaSql.csproj src/TramaSql.DependencyInjection/TramaSql.DependencyInjection.csproj; do
             version="$(dotnet msbuild "$project" -nologo -getProperty:Version | tail -n 1 | tr -d '[:space:]')"
             if [ "$version" != "$tag" ]; then
               echo "::error::A tag $GITHUB_REF_NAME não corresponde à versão $version de $project. Atualize <Version> em src/Directory.Build.props ou recrie a tag."
@@ -55,17 +55,17 @@ jobs:
           if [[ "$tag" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
 
       - name: Compilar
-        run: dotnet build ConnectionFactory.sln -c Release
+        run: dotnet build TramaSql.sln -c Release
 
       - name: Testes (SQLite)
         run: |
-          dotnet test test/ConnectionFactory.NetCore.Tests/ConnectionFactory.NetCore.Tests.csproj -c Release
-          dotnet test tests/ConnectionFactory.Tests -c Release --no-build --filter "Provider!=SqlServer&Provider!=PostgreSQL"
+          dotnet test test/TramaSql.Legacy.Tests/TramaSql.Legacy.Tests.csproj -c Release
+          dotnet test tests/TramaSql.Tests -c Release --no-build --filter "Provider!=SqlServer&Provider!=PostgreSQL"
 
       - name: Empacotar
         run: |
-          dotnet pack src/ConnectionFactory -c Release --no-build -o artifacts/package
-          dotnet pack src/ConnectionFactory.DependencyInjection -c Release --no-build -o artifacts/package
+          dotnet pack src/TramaSql -c Release --no-build -o artifacts/package
+          dotnet pack src/TramaSql.DependencyInjection -c Release --no-build -o artifacts/package
 
       - name: Instalar e executar os pacotes em consumidores isolados
         shell: pwsh
@@ -89,7 +89,7 @@ jobs:
     # Proteja este ambiente em Settings > Environments para exigir aprovação manual.
     environment:
       name: nuget
-      url: https://www.nuget.org/packages/ConnectionFactory.NetCore/${{ needs.pack.outputs.version }}
+      url: https://www.nuget.org/packages/TramaSql/${{ needs.pack.outputs.version }}
     permissions:
       contents: write
       id-token: write

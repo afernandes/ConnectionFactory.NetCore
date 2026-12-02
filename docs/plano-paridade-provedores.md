@@ -2,7 +2,7 @@
 
 ## Critério de aceite
 
-A referência é a matriz funcional de dez operações em dez combinações de banco e versão. O consumidor deve instalar o novo NuGet, construir a sessão com `new CfConnection(db)` e passar nos **100 casos**. O comparador deve verificar cada resultado e valor esperado, inclusive os cenários em que o Dapper também falhou. Um caso pulado, uma preparação mal-sucedida ou um resultado numérico incorreto impedem a aprovação daquela combinação. [Matriz de referência](matriz-bancos-dapper.md)
+A referência é a matriz funcional de dez operações em dez combinações de banco e versão. O consumidor deve instalar o novo NuGet, construir a sessão com `new TramaSqlConnection(db)` e passar nos **100 casos**. O comparador deve verificar cada resultado e valor esperado, inclusive os cenários em que o Dapper também falhou. Um caso pulado, uma preparação mal-sucedida ou um resultado numérico incorreto impedem a aprovação daquela combinação. [Matriz de referência](matriz-bancos-dapper.md)
 
 O arquivo de resultados registra **76/100** para a prévia 3 no perfil padrão e **94/100** para o Dapper 2.1.79. O pacote arquivado e o NuGet local têm o mesmo SHA-256, `6A355054613E2F2A563733EEA63BED78B46B62C60684713B91D7A1185BCDB54D`. Uma nova execução do verificador original confirmou os resultados de partida em DuckDB (3/10), SQL Server Compact (7/10) e SQLite (10/10).
 

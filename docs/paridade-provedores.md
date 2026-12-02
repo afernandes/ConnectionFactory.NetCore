@@ -1,6 +1,6 @@
 # Paridade por provedor na prévia 4
 
-Em 1º de dezembro de 2026, um consumidor .NET 10 x64 no Windows instalou o pacote `ConnectionFactory.NetCore 2.0.0-preview.4` e executou dez operações em dez configurações reais. A sessão com o dialeto padrão acertou **100/100**. A prévia 3 havia acertado **76/100**. O Dapper 2.1.79 acertou **94/100** na repetição com os mesmos drivers e dados. [Protocolo e histórico da prévia 3](matriz-bancos-dapper.md)
+Em 1º de dezembro de 2026, um consumidor .NET 10 x64 no Windows instalou o pacote `TramaSql 2.0.0-preview.4` e executou dez operações em dez configurações reais. A sessão com o dialeto padrão acertou **100/100**. A prévia 3 havia acertado **76/100**. O Dapper 2.1.79 acertou **94/100** na repetição com os mesmos drivers e dados. [Protocolo e histórico da prévia 3](matriz-bancos-dapper.md)
 
 | Banco | Driver ADO.NET | Prévia 3 | Prévia 4 | Dapper |
 | --- | --- | ---: | ---: | ---: |
@@ -15,7 +15,7 @@ Em 1º de dezembro de 2026, um consumidor .NET 10 x64 no Windows instalou o paco
 | DuckDB 1.5.2 | DuckDB.NET.Data.Full 1.5.2 | 3 | 10 | 10 |
 | SQL Server Compact 4.0.8876.1 | Microsoft.SqlServer.Compact 4.0.8876.1 | 7 | 10 | 8 |
 
-Cada célula conta aprovações em dez operações. O verificador confere os **valores** devolvidos por uma consulta escalar, uma projeção estrita no ConnectionFactory, parâmetros em ordem inversa, um texto com apóstrofo, quatro combinações de listas (`IN` e `NOT IN`, preenchidas e vazias), a chave de uma inserção e uma sequência de rollback e commit. No PostgreSQL, o Dapper usa arrays com `ANY` e `ALL`. O SQL de retorno da chave segue a sintaxe do banco.
+Cada célula conta aprovações em dez operações. O verificador confere os **valores** devolvidos por uma consulta escalar, uma projeção estrita no TramaSql, parâmetros em ordem inversa, um texto com apóstrofo, quatro combinações de listas (`IN` e `NOT IN`, preenchidas e vazias), a chave de uma inserção e uma sequência de rollback e commit. No PostgreSQL, o Dapper usa arrays com `ANY` e `ALL`. O SQL de retorno da chave segue a sintaxe do banco.
 
 ## Comportamento observado
 

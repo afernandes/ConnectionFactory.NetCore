@@ -4,15 +4,15 @@ Com 1.000 linhas aquecidas, as medianas pareadas dos modos compatível e estrito
 
 ## O que foi medido
 
-A consulta síncrona parametrizada devolve todos os pares `Id` e `Nome` em ordem, em uma `List<T>`. Cada braço abre a conexão no preparo. Os três usam o mesmo SQL, os mesmos valores e a mesma classe de destino. A conferência independente verificou o conteúdo e a ordem nos dois bancos. O preparo da tabela, incluindo os inserts feitos com Dapper, ocorre antes do cronômetro. “Frio” significa a primeira consulta medida em um processo novo. O banco e o sistema operacional podem ter páginas em cache. [Benchmark e verificação de equivalência](../tests/ConnectionFactory.PerformanceTests/QueryBenchmarks.cs)
+A consulta síncrona parametrizada devolve todos os pares `Id` e `Nome` em ordem, em uma `List<T>`. Cada braço abre a conexão no preparo. Os três usam o mesmo SQL, os mesmos valores e a mesma classe de destino. A conferência independente verificou o conteúdo e a ordem nos dois bancos. O preparo da tabela, incluindo os inserts feitos com Dapper, ocorre antes do cronômetro. “Frio” significa a primeira consulta medida em um processo novo. O banco e o sistema operacional podem ter páginas em cache. [Benchmark e verificação de equivalência](../tests/TramaSql.PerformanceTests/QueryBenchmarks.cs)
 
 Ambiente local em Windows 11, Intel Core i7-12700H, .NET 10.0.15 e BenchmarkDotNet 0.15.8. Dapper 2.1.79, Microsoft.Data.Sqlite 10.0.14 em memória e Microsoft.Data.SqlClient 7.1.0 com SQL Server LocalDB. Os resultados tratam da API síncrona e dessa projeção. [Plano e critérios de aceite](plano-paridade-dapper-preview6.md)
 
 ## Mudanças no mapeamento
 
-- No SQLite, o plano reconhece os nomes e a ordem das colunas. O tipo de armazenamento pode mudar entre linhas e entre execuções. Para propriedades `long`, `double` e `string` de classes com construtor vazio, o materializador em IL consulta o tipo do **valor atual** pela API pública do SQLitePCLRaw que acompanha o driver. Quando coincide com o destino, chama o getter público do leitor. Os demais valores, inclusive `NULL`, seguem pelas regras de conversão e nulabilidade existentes. A biblioteca resolve a API na montagem do próprio driver e continua usando ADO.NET quando ela está indisponível. [Materializador SQLite](../src/ConnectionFactory/Mapping/SqliteStorageClass.cs) · [Leitura no driver de referência](https://github.com/dotnet/efcore/blob/v10.0.14/src/Microsoft.Data.Sqlite.Core/SqliteValueReader.cs)
-- No SQL Server, o modo compatível também seleciona getters tipados para colunas de texto e inteiros com o tipo CLR exato. Um `NULL` mantém o inicializador da propriedade nesse modo. No modo estrito, a nulabilidade de escrita determina se o valor é aceito. O cache distingue o tipo concreto de leitor nos dois modos. [Seleção dos getters](../src/ConnectionFactory/Mapping/RowMaterializer.cs) · [Regras de leitura](../src/ConnectionFactory/Mapping/DataValue.cs)
-- Na primeira consulta, uma classe pequena com construtor público vazio pode associar suas propriedades por posição depois de validar todos os nomes, setters, atributos e a ausência de duplicatas. Aliases, listas parciais, ordens diferentes e construtores com argumentos continuam usando a resolução por nome. [Resolução da projeção](../src/ConnectionFactory/Mapping/ProjectionResolver.cs)
+- No SQLite, o plano reconhece os nomes e a ordem das colunas. O tipo de armazenamento pode mudar entre linhas e entre execuções. Para propriedades `long`, `double` e `string` de classes com construtor vazio, o materializador em IL consulta o tipo do **valor atual** pela API pública do SQLitePCLRaw que acompanha o driver. Quando coincide com o destino, chama o getter público do leitor. Os demais valores, inclusive `NULL`, seguem pelas regras de conversão e nulabilidade existentes. A biblioteca resolve a API na montagem do próprio driver e continua usando ADO.NET quando ela está indisponível. [Materializador SQLite](../src/TramaSql/Mapping/SqliteStorageClass.cs) · [Leitura no driver de referência](https://github.com/dotnet/efcore/blob/v10.0.14/src/Microsoft.Data.Sqlite.Core/SqliteValueReader.cs)
+- No SQL Server, o modo compatível também seleciona getters tipados para colunas de texto e inteiros com o tipo CLR exato. Um `NULL` mantém o inicializador da propriedade nesse modo. No modo estrito, a nulabilidade de escrita determina se o valor é aceito. O cache distingue o tipo concreto de leitor nos dois modos. [Seleção dos getters](../src/TramaSql/Mapping/RowMaterializer.cs) · [Regras de leitura](../src/TramaSql/Mapping/DataValue.cs)
+- Na primeira consulta, uma classe pequena com construtor público vazio pode associar suas propriedades por posição depois de validar todos os nomes, setters, atributos e a ausência de duplicatas. Aliases, listas parciais, ordens diferentes e construtores com argumentos continuam usando a resolução por nome. [Resolução da projeção](../src/TramaSql/Mapping/ProjectionResolver.cs)
 
 ## Método de confirmação
 
@@ -75,17 +75,17 @@ Com 1.000 linhas aquecidas no SQLite, a mediana caiu **10,6% no compatível** e 
 
 ## Verificação funcional e reprodução
 
-A solução compilou em Release com avisos tratados como erros. Os 118 testes passaram, com zero falhas e zero ignorados, incluindo SQLite, SQL Server LocalDB e PostgreSQL 18. Entre os novos casos estão conversão de colunas que alternam número e texto, limites de `Int64`, ponto flutuante, Unicode, `NULL` com inicializador e alternância de provedor para o mesmo DTO. Os pacotes do núcleo e de DI passaram pelo `pack` com a prévia 6 como referência de API e contêm assemblies para .NET 8, 9 e 10. O consumidor SQLite instalou o núcleo do feed local, executou as consultas e verificou os diagnósticos CF0001 e CF0002 nos três frameworks.
+A solução compilou em Release com avisos tratados como erros. Os 118 testes passaram, com zero falhas e zero ignorados, incluindo SQLite, SQL Server LocalDB e PostgreSQL 18. Entre os novos casos estão conversão de colunas que alternam número e texto, limites de `Int64`, ponto flutuante, Unicode, `NULL` com inicializador e alternância de provedor para o mesmo DTO. Os pacotes do núcleo e de DI passaram pelo `pack` com a prévia 6 como referência de API e contêm assemblies para .NET 8, 9 e 10. O consumidor SQLite instalou o núcleo do feed local, executou as consultas e verificou os diagnósticos TRAMASQL0001 e TRAMASQL0002 nos três frameworks.
 
 Para reproduzir a matriz curta, execute em PowerShell na raiz do repositório. O verificador confere os valores antes de iniciar a medição de cada banco.
 
 ```powershell
-$project = 'tests/ConnectionFactory.PerformanceTests'
+$project = 'tests/TramaSql.PerformanceTests'
 dotnet build $project -c Release
 if ($LASTEXITCODE) { throw 'Falha de compilação' }
-$methods = @('*DapperQuery*', '*ConnectionFactoryQuery*', '*ConnectionFactoryStrict*')
+$methods = @('*DapperQuery*', '*TramaSqlQuery*', '*TramaSqlStrict*')
 foreach ($database in 'sqlite', 'sqlserver') {
-    $env:CF_BENCH_SQLSERVER = if ($database -eq 'sqlserver') {
+    $env:TRAMASQL_BENCH_SQLSERVER = if ($database -eq 'sqlserver') {
         'Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Initial Catalog=tempdb;Encrypt=false'
     } else { $null }
     dotnet run --no-build -c Release --project $project -- --verify

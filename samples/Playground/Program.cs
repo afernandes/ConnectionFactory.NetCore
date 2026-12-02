@@ -1,7 +1,7 @@
-using ConnectionFactory;
+using TramaSql;
 using Microsoft.Data.Sqlite;
 
-await using var session = new CfConnection(new SqliteConnection("Data Source=:memory:"), SqliteDialect.Instance);
+await using var session = new TramaSqlConnection(new SqliteConnection("Data Source=:memory:"), SqliteDialect.Instance);
 await session.ExecuteAsync("CREATE TABLE Pedido (Id INTEGER PRIMARY KEY, Total TEXT NOT NULL)");
 const decimal total = 42.35m;
 await session.ExecuteAsync(Sql.Interpolated($"INSERT INTO Pedido VALUES ({1}, {total})"));

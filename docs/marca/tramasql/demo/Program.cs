@@ -1,4 +1,4 @@
-using ConnectionFactory;
+using TramaSql;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using TramaSqlDemo;
@@ -9,7 +9,7 @@ db.Execute("CREATE TABLE Pedido (Id INTEGER PRIMARY KEY, Nome TEXT NOT NULL)");
 var dados = new { Id = 7L, Nome = "Ana" };
 db.Execute("INSERT INTO Pedido (Id, Nome) VALUES (@Id, @Nome)", dados);
 
-using var sessao = new CfConnection(db, dialect: null, leaveOpen: true);
+using var sessao = new TramaSqlConnection(db, dialect: null, leaveOpen: true);
 var estrito = new QueryOptions { StrictMapping = true };
 var parametros = new { dados.Id };
 const string parcial = "SELECT Id FROM Pedido WHERE Id = @Id";
@@ -26,7 +26,7 @@ try
     sessao.QuerySingle<Pedido>(Sql.Text(parcial, parametros), estrito);
     throw new InvalidOperationException("A projeção parcial deveria falhar no modo estrito.");
 }
-catch (CfException erro) when (erro.Message.Contains("Missing column 'Nome'", StringComparison.Ordinal))
+catch (TramaSqlException erro) when (erro.Message.Contains("Missing column 'Nome'", StringComparison.Ordinal))
 {
     Console.WriteLine(erro.Message);
 }

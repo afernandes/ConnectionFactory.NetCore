@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using ConnectionFactory;
+using TramaSql;
 
 // A database-free result fixture for repository tests in the consuming application.
 internal sealed class BufferedQueryResults(IEnumerable<object[]> results) : IQueryResults

@@ -1,15 +1,15 @@
 # Alocações da primeira consulta estrita no SQL Server
 
-Na primeira consulta estrita de 1.000 linhas, o ConnectionFactory passou de **124.232 B para 100.232 B** por operação. O Dapper 2.1.79 alocou **122.680 B**. A economia de 24.000 B eliminou o excedente de 1.552 B e deixou o modo estrito **22.448 B (18,3%) abaixo do Dapper**. A consulta materializou a mesma lista de pedidos nas três implementações. [Plano e critérios de aceite](plano-alocacoes-primeira-consulta-estrita.md)
+Na primeira consulta estrita de 1.000 linhas, o TramaSql passou de **124.232 B para 100.232 B** por operação. O Dapper 2.1.79 alocou **122.680 B**. A economia de 24.000 B eliminou o excedente de 1.552 B e deixou o modo estrito **22.448 B (18,3%) abaixo do Dapper**. A consulta materializou a mesma lista de pedidos nas três implementações. [Plano e critérios de aceite](plano-alocacoes-primeira-consulta-estrita.md)
 
 ## SQL Server com 1.000 linhas e cache frio
 
 | Série | Implementação | Mediana da primeira consulta | Bytes por operação (MemoryDiagnoser) |
 | --- | --- | ---: | ---: |
 | Antes | Dapper | 37,61 ms | 122.680 B |
-| Antes | ConnectionFactory estrito | 35,24 ms | 124.232 B |
+| Antes | TramaSql estrito | 35,24 ms | 124.232 B |
 | Depois | Dapper | 31,93 ms | 122.680 B |
-| Depois | ConnectionFactory estrito | 31,22 ms | 100.232 B |
+| Depois | TramaSql estrito | 31,22 ms | 100.232 B |
 
 Cada entrada representa 15 processos novos, com uma consulta cronometrada por processo e sem aquecimento do materializador. A abertura da conexão e o preparo da tabela temporária antecedem a medição. Os caches do banco e do sistema operacional podem estar aquecidos. A referência anterior é a DLL da entrega que reduziu a latência. [Relatório da entrega anterior](sqlserver-primeira-consulta-estrita.md)
 
@@ -48,7 +48,7 @@ Na matriz curta, o SQL Server estrito com 1.000 linhas frias mediu 34,49 ms, ant
 
 No SQLite aquecido com 1.000 linhas, a série prolongada mediu **706,85 µs** para o Dapper, **706,23 µs** para o compatível e **680,30 µs** para o estrito. A razão compatível/Dapper foi **0,9991×** e o teto aprovado é 1,25×. Foram três lançamentos, cinco iterações de aquecimento e nove de medição por lançamento. O BenchmarkDotNet reteve 23, 26 e 26 observações, respectivamente.
 
-No SQL Server aquecido, o estrito economizou **24 B, 2.400 B e 24.000 B** frente à DLL anterior para 1, 100 e 1.000 linhas, respectivamente. No SQLite, os bytes por operação se mantiveram nas 18 combinações. Na matriz fria arquivada da entrega anterior, Dapper e ConnectionFactory alocavam 536 B a mais no SQL Server que na reprodução atual, além da economia por inteiro do estrito. Por isso a tabela do caso-alvo usa a reprodução que mediu o Dapper nos mesmos 122.680 B antes e depois da alteração.
+No SQL Server aquecido, o estrito economizou **24 B, 2.400 B e 24.000 B** frente à DLL anterior para 1, 100 e 1.000 linhas, respectivamente. No SQLite, os bytes por operação se mantiveram nas 18 combinações. Na matriz fria arquivada da entrega anterior, Dapper e TramaSql alocavam 536 B a mais no SQL Server que na reprodução atual, além da economia por inteiro do estrito. Por isso a tabela do caso-alvo usa a reprodução que mediu o Dapper nos mesmos 122.680 B antes e depois da alteração.
 
 ## Regressão em relação à DLL anterior
 

@@ -23,7 +23,7 @@ Todos os arquivos estão nesta pasta. Os SVGs usam apenas paths com `viewBox`: n
 ## Onde a marca já está aplicada
 
 - **README.md**: a assinatura horizontal aparece no topo e troca para a versão escura quando o GitHub usa o tema escuro.
-- **NuGet**: o ícone é definido por `PackageIcon` em `src/ConnectionFactory/ConnectionFactory.csproj` e em `src/ConnectionFactory.DependencyInjection/ConnectionFactory.DependencyInjection.csproj`.
+- **NuGet**: o ícone é definido por `PackageIcon` em `src/TramaSql/TramaSql.csproj` e em `src/TramaSql.DependencyInjection/TramaSql.DependencyInjection.csproj`.
 
 ## Cores
 

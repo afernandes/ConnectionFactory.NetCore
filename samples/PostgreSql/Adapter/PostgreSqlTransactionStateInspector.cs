@@ -1,5 +1,5 @@
 using System.Data.Common;
-using ConnectionFactory;
+using TramaSql;
 using Npgsql;
 
 namespace PostgreSqlSample.Adapter;

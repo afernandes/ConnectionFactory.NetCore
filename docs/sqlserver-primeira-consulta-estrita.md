@@ -1,6 +1,6 @@
 # Primeira consulta estrita de 1.000 linhas no SQL Server
 
-No SQL Server LocalDB, a primeira consulta estrita do ConnectionFactory mediu **32,50 ms**, contra **34,86 ms** do Dapper 2.1.79. A razão entre as medianas foi **0,9323×**. Nas 30 rodadas alternadas, a mediana das razões foi **0,8513×**. Ambas ficaram abaixo do limite de 1,00 definido antes da implementação. [Comparação anterior, na prévia 4](paridade-provedores.md#desempenho)
+No SQL Server LocalDB, a primeira consulta estrita do TramaSql mediu **32,50 ms**, contra **34,86 ms** do Dapper 2.1.79. A razão entre as medianas foi **0,9323×**. Nas 30 rodadas alternadas, a mediana das razões foi **0,8513×**. Ambas ficaram abaixo do limite de 1,00 definido antes da implementação. [Comparação anterior, na prévia 4](paridade-provedores.md#desempenho)
 
 ## Caso-alvo
 
@@ -9,7 +9,7 @@ BenchmarkDotNet 0.15.8, .NET 10.0.15, Windows x64, Intel Core i7-12700H e Micros
 | Implementação | Processos | Mediana | Quartis (25% a 75%) | Bytes por operação |
 | --- | ---: | ---: | ---: | ---: |
 | Dapper | 15 | 34,86 ms | 33,81 a 36,95 ms | 123.216 |
-| ConnectionFactory estrito | 15 | 32,50 ms | 31,35 a 33,71 ms | 124.768 |
+| TramaSql estrito | 15 | 32,50 ms | 31,35 a 33,71 ms | 124.768 |
 
 Na confirmação independente, cada rodada executou três processos novos com Dapper, prévia 4 e candidato. As seis ordens possíveis se repetiram cinco vezes. O candidato foi mais rápido que o Dapper em **25 de 30** rodadas e que a prévia 4 em **24 de 30**. A razão pareada candidato/prévia 4 foi **0,8880×**, melhora mediana de **11,2%**. O executor conferiu os campos e a ordem das 1.000 linhas em cada processo.
 

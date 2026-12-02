@@ -23,21 +23,21 @@ jobs:
             9.0.x
             10.0.x
             11.0.x
-      - run: dotnet build ConnectionFactory.sln -c Release
+      - run: dotnet build TramaSql.sln -c Release
       - name: Legacy command contracts on .NET 8
-        run: dotnet test test/ConnectionFactory.NetCore.Tests/ConnectionFactory.NetCore.Tests.csproj -c Release
+        run: dotnet test test/TramaSql.Legacy.Tests/TramaSql.Legacy.Tests.csproj -c Release
       - name: SQLite and SQL Server contracts
         if: runner.os == 'Windows'
         shell: pwsh
         env:
-          CF_TEST_SQLSERVER: 'Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Initial Catalog=tempdb;Encrypt=false'
+          TRAMASQL_TEST_SQLSERVER: 'Server=(localdb)\MSSQLLocalDB;Integrated Security=true;Initial Catalog=tempdb;Encrypt=false'
         run: |
           sqllocaldb start MSSQLLocalDB
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet test tests/ConnectionFactory.Tests -c Release --no-build --filter "Provider!=PostgreSQL"
+          dotnet test tests/TramaSql.Tests -c Release --no-build --filter "Provider!=PostgreSQL"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $env:CF_BENCH_SQLSERVER = $env:CF_TEST_SQLSERVER
-          dotnet run --project tests/ConnectionFactory.PerformanceTests -c Release --no-build -- --verify
+          $env:TRAMASQL_BENCH_SQLSERVER = $env:TRAMASQL_TEST_SQLSERVER
+          dotnet run --project tests/TramaSql.PerformanceTests -c Release --no-build -- --verify
       - name: Start PostgreSQL 18
         if: runner.os == 'Linux'
         shell: bash
@@ -45,11 +45,11 @@ jobs:
           set -euo pipefail
           export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
           echo "::add-mask::$POSTGRES_PASSWORD"
-          docker run -d --rm --name cf-postgres -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:18
-          endpoint=$(docker port cf-postgres 5432/tcp)
+          docker run -d --rm --name tramasql-postgres -e POSTGRES_PASSWORD -p 127.0.0.1::5432 postgres:18
+          endpoint=$(docker port tramasql-postgres 5432/tcp)
           for attempt in {1..45}; do
-            if docker exec cf-postgres pg_isready -q -h 127.0.0.1 -U postgres; then
-              echo "CF_TEST_POSTGRESQL=Host=127.0.0.1;Port=${endpoint##*:};Database=postgres;Username=postgres;Password=$POSTGRES_PASSWORD" >> "$GITHUB_ENV"
+            if docker exec tramasql-postgres pg_isready -q -h 127.0.0.1 -U postgres; then
+              echo "TRAMASQL_TEST_POSTGRESQL=Host=127.0.0.1;Port=${endpoint##*:};Database=postgres;Username=postgres;Password=$POSTGRES_PASSWORD" >> "$GITHUB_ENV"
               exit 0
             fi
             sleep 1
@@ -58,11 +58,11 @@ jobs:
       - name: SQLite and PostgreSQL contracts
         if: runner.os == 'Linux'
         run: |
-          dotnet test tests/ConnectionFactory.Tests -c Release --no-build --filter "Provider!=SqlServer"
-          dotnet run --project tests/ConnectionFactory.PerformanceTests -c Release --no-build -- --verify
+          dotnet test tests/TramaSql.Tests -c Release --no-build --filter "Provider!=SqlServer"
+          dotnet run --project tests/TramaSql.PerformanceTests -c Release --no-build -- --verify
       - name: PostgreSQL contracts with Npgsql 11
         if: runner.os == 'Linux'
-        run: dotnet test tests/ConnectionFactory.Tests -c Release -p:NpgsqlVersion=11.0.0 --filter "Provider=PostgreSQL"
+        run: dotnet test tests/TramaSql.Tests -c Release -p:NpgsqlVersion=11.0.0 --filter "Provider=PostgreSQL"
       - name: Check out the target branch for API comparison
         if: github.event_name == 'pull_request'
         uses: actions/checkout@v7
@@ -73,7 +73,7 @@ jobs:
       - name: Pack and validate public APIs
         shell: pwsh
         run: |
-          foreach ($name in 'ConnectionFactory','ConnectionFactory.DependencyInjection') {
+          foreach ($name in 'TramaSql','TramaSql.DependencyInjection') {
             $previous = ".api-baseline/src/$name/$name.csproj"
             $comparison = @()
             if (Test-Path -LiteralPath $previous) {
@@ -95,6 +95,6 @@ jobs:
           }
           ./eng/Test-Package.ps1 -PackageDirectory artifacts/package -Framework net10.0
           ./eng/Test-Package.ps1 -PackageDirectory artifacts/package -Framework net11.0
-          if ($env:CF_TEST_POSTGRESQL) {
+          if ($env:TRAMASQL_TEST_POSTGRESQL) {
             ./eng/Test-Package.ps1 -PackageDirectory artifacts/package -Framework net10.0 -Provider PostgreSQL
           }
