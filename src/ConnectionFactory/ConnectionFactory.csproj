@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Authors>Anderson Fernandes do Nascimento</Authors>
+    <PackageId>ConnectionFactory.NetCore</PackageId>
+    <Version>2.0.0-preview.7</Version>
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <Description>SQL-first micro-ORM with typed queries, validated projections and asynchronous streaming.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/afernandes/ConnectionFactory.NetCore</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>data;sql;micro-orm;ado.net</PackageTags>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackSqlAnalyzer</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.3" />
+    <ProjectReference Include="../ConnectionFactory.Analyzers/ConnectionFactory.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <InternalsVisibleTo Include="ConnectionFactory.Tests" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <None Include="../../docs/injecao-de-dependencias.md" Pack="true" PackagePath="docs/" />
+    <None Include="../../docs/arquitetura-preview-6.md" Pack="true" PackagePath="docs/" />
+    <None Include="../../docs/desempenho-preview-7.md;../../docs/plano-paridade-dapper-preview6.md" Pack="true" PackagePath="docs/" />
+    <None Include="../../docs/benchmarks/preview7.csv" Pack="true" PackagePath="docs/benchmarks/" />
+    <None Include="../../docs/adaptadores-de-provedor.md" Pack="true" PackagePath="docs/" />
+    <None Include="../../samples/PostgreSql/Adapter/*.cs" Pack="true" PackagePath="samples/PostgreSql/Adapter/" />
+    <None Include="../../docs/paridade-provedores.md;../../docs/sqlserver-primeira-consulta-estrita.md;../../docs/alocacoes-primeira-consulta-estrita.md;../../docs/plano-alocacoes-primeira-consulta-estrita.md" Pack="true" PackagePath="docs/" />
+    <None Include="../../docs/sqlserver-estrito-aquecido.md;../../docs/plano-sqlserver-estrito-aquecido.md" Pack="true" PackagePath="docs/" />
+    <None Include="../../docs/migracao-v2.md;../../docs/desempenho.md;../../docs/primeira-consulta.md;../../docs/sqlite-modo-compativel.md;../../docs/desempenho-solid.md;../../docs/postgresql.md;../../docs/matriz-bancos-dapper.md" Pack="true" PackagePath="docs/" />
+  </ItemGroup>
+  <Target Name="PackSqlAnalyzer" Condition="'$(TargetFramework)' == 'net8.0'">
+    <MSBuild Projects="../ConnectionFactory.Analyzers/ConnectionFactory.Analyzers.csproj" Targets="GetTargetPath"
+             Properties="Configuration=$(Configuration);TargetFramework=netstandard2.0">
+      <Output TaskParameter="TargetOutputs" ItemName="_SqlAnalyzerAssembly" />
+    </MSBuild>
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="@(_SqlAnalyzerAssembly)" PackagePath="analyzers/dotnet/cs/" />
+    </ItemGroup>
+  </Target>
+</Project>

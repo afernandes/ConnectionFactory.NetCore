@@ -1,0 +1,5 @@
+Dapper com alias [Column] = InvalidOperationException, A parameterless default constructor or one matching signature (System.Int64 codigo, System.String Nome) is required for ConnectionFactory.PerformanceTests.PedidoIdentificado materialization
+Dapper com POCO parcial = ''
+ConnectionFactory compatível com POCO parcial = ''
+ConnectionFactory estrito com POCO parcial = CfException, Missing column 'Nome' for PedidoLinha.Nome (String).
+Resultados equivalentes nas cinco implementações.
