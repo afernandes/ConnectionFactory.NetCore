@@ -35,16 +35,26 @@ internal sealed class ParameterAccessors(Type type)
 
     private Action<object, ISqlParameterSink, ISqlDialect> Compile()
     {
-        if (_properties.Any(property => property.PropertyType.IsByRef || property.PropertyType.IsPointer ||
-            property.PropertyType.IsByRefLike))
+        if (_properties.Any(property => string.IsNullOrWhiteSpace(property.Name) || property.PropertyType.IsByRef ||
+            property.PropertyType.IsPointer || property.PropertyType.IsByRefLike))
             return BindReflectively;
 
         var source = Expression.Parameter(typeof(object));
         var sink = Expression.Parameter(typeof(ISqlParameterSink));
         var dialect = Expression.Parameter(typeof(ISqlDialect));
         var target = Expression.Convert(source, type);
-        var calls = _properties.Select(property => Expression.Call(sink, nameof(ISqlParameterSink.BindInput), null,
-            Expression.Constant(property.Name), Expression.Convert(Expression.Property(target, property), typeof(object)), dialect));
+        var calls = _properties.Select(property =>
+        {
+            var standardName = GenericDialect.Instance.GetParameterName(property.Name);
+            var name = Expression.Call(typeof(ParameterAccessors), nameof(InputName), null, dialect,
+                Expression.Constant(property.Name), Expression.Constant(standardName));
+            return Expression.Call(sink, nameof(ISqlParameterSink.BindInput), null, name,
+                Expression.Convert(Expression.Property(target, property), typeof(object)), dialect);
+        });
         return Expression.Lambda<Action<object, ISqlParameterSink, ISqlDialect>>(Expression.Block(calls), source, sink, dialect).Compile();
     }
+
+    // The two built-in dialects accept an already-prefixed name. Custom dialects receive the original.
+    private static string InputName(ISqlDialect dialect, string name, string prefixed) =>
+        ReferenceEquals(dialect, SqliteDialect.Instance) || ReferenceEquals(dialect, SqlServerDialect.Instance) ? prefixed : name;
 }

@@ -34,6 +34,7 @@ internal static class RowMaterializer<T>
         MethodInfo? defaultRead = null;
         MethodInfo? sqlRead = null;
         var sqlite = SqliteStorageClass.For(schema.GetType());
+        bool sqlServer = schema.GetType().FullName == "Microsoft.Data.SqlClient.SqlDataReader";
         var loadRow = strict ? OpCodes.Ldarg_1 : OpCodes.Ldarg_0;
 
         il.Emit(OpCodes.Newobj, projection.Constructor!);
@@ -41,6 +42,8 @@ internal static class RowMaterializer<T>
         for (int index = 0; index < projection.Setters.Count; index++)
         {
             var (property, ordinal) = projection.Setters[index];
+            if (sqlServer && SqlServerIntegerReader.EmitSetter(il, schema, loadRow, entity, property, ordinal, index, strict))
+                continue;
             var next = il.DefineLabel();
             sqlite?.EmitSetter(il, loadRow, entity, property, ordinal, next);
             if (strict) il.Emit(OpCodes.Ldloc, entity);

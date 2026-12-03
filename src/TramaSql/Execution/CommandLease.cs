@@ -33,9 +33,14 @@ internal sealed class CommandLease : IDisposable, IAsyncDisposable, ISqlParamete
         {
             _activity = TramaSqlDiagnostics.Source.CreateActivity(_operation, ActivityKind.Client);
             _activity?.Start();
-            Command.CommandType = sql.CommandType;
+            // SqlClient formats trace messages even when assigning the existing defaults.
+            bool sqlServer = session.Provider.IsSqlServer;
+            if (!sqlServer || Command.CommandType != sql.CommandType)
+                Command.CommandType = sql.CommandType;
             session.Provider.ConfigureCommand(Command);
-            Command.Transaction = session.GetTransaction(Command);
+            var transaction = session.GetTransaction(Command);
+            if (!sqlServer || transaction != null || Command.Transaction != null)
+                Command.Transaction = transaction;
             if (options?.CommandTimeout is int timeout)
             {
                 ArgumentOutOfRangeException.ThrowIfNegative(timeout);

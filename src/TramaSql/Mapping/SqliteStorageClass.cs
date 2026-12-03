@@ -54,8 +54,9 @@ internal sealed class SqliteStorageClass(MethodInfo handle, MethodInfo columnTyp
         // Keep the driver's current-row checks and its text decoding semantics.
         il.Emit(OpCodes.Ldloc, entity);
         il.Emit(loadRow);
+        il.Emit(OpCodes.Castclass, handle.DeclaringType!);
         il.Emit(OpCodes.Ldc_I4, ordinal);
-        il.Emit(OpCodes.Callvirt, typeof(System.Data.IDataRecord).GetMethod(read)!);
+        il.Emit(OpCodes.Callvirt, handle.DeclaringType!.GetMethod(read, [typeof(int)])!);
         il.Emit(OpCodes.Callvirt, property.SetMethod!);
         il.Emit(OpCodes.Br, done);
         il.MarkLabel(ordinary);

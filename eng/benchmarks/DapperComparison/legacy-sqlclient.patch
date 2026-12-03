@@ -1,0 +1,79 @@
+--- a/benchmarks/Dapper.Tests.Performance/Benchmarks.EntityFramework.cs
++++ b/benchmarks/Dapper.Tests.Performance/Benchmarks.EntityFramework.cs
+@@ -12,9 +12,14 @@
+         [GlobalSetup]
+         public void Setup()
+         {
+-            BaseSetup();
+-            Context = new EntityFramework.EFContext(_connection);
++            System.Data.Common.DbProviderFactories.RegisterFactory("System.Data.SqlClient", System.Data.SqlClient.SqlClientFactory.Instance);
++            var connection = new System.Data.SqlClient.SqlConnection(ConnectionString);
++            connection.Open();
++            Context = new EntityFramework.EFContext(connection, owned: true);
+         }
++
++        [GlobalCleanup]
++        public void Cleanup() => Context?.Dispose();
+ 
+         [Benchmark(Description = "First")]
+         public Post First()
+--- a/benchmarks/Dapper.Tests.Performance/Benchmarks.Mighty.cs
++++ b/benchmarks/Dapper.Tests.Performance/Benchmarks.Mighty.cs
+@@ -8,13 +8,16 @@
+     [Description("Mighty")]
+     public class MightyBenchmarks : BenchmarkBase
+     {
++        private System.Data.SqlClient.SqlConnection _legacyConnection;
+         private MightyOrm<Post> _model;
+         private MightyOrm _dynamicModel;
+ 
+         [GlobalSetup]
+         public void Setup()
+         {
+-            BaseSetup();
++            System.Data.Common.DbProviderFactories.RegisterFactory("System.Data.SqlClient", System.Data.SqlClient.SqlClientFactory.Instance);
++            _legacyConnection = new System.Data.SqlClient.SqlConnection(ConnectionString);
++            _legacyConnection.Open();
+ 
+             // Mighty needs the connection string to contain the ProviderName in addition to everything else for Reasons.
+             // However, it appears the SQL Server driver chokes on it if it's in the full connection string, so we programatically add it here.
+@@ -24,32 +27,35 @@
+             _dynamicModel = new MightyOrm(connectionString);
+         }
+ 
++        [GlobalCleanup]
++        public void Cleanup() => _legacyConnection?.Dispose();
++
+         [Benchmark(Description = "Query<T>")]
+         public Post Query()
+         {
+             Step();
+-            return _model.Query("select * from Posts where Id = @0", _connection, i).First();
++            return _model.Query("select * from Posts where Id = @0", _legacyConnection, i).First();
+         }
+ 
+         [Benchmark(Description = "Query<dynamic>")]
+         public dynamic QueryDynamic()
+         {
+             Step();
+-            return _dynamicModel.Query("select * from Posts where Id = @0", _connection, i).First();
++            return _dynamicModel.Query("select * from Posts where Id = @0", _legacyConnection, i).First();
+         }
+ 
+         [Benchmark(Description = "SingleFromQuery<T>")]
+         public Post SingleFromQuery()
+         {
+             Step();
+-            return _model.SingleFromQuery("select * from Posts where Id = @0", _connection, i);
++            return _model.SingleFromQuery("select * from Posts where Id = @0", _legacyConnection, i);
+         }
+ 
+         [Benchmark(Description = "SingleFromQuery<dynamic>")]
+         public dynamic SingleFromQueryDynamic()
+         {
+             Step();
+-            return _dynamicModel.SingleFromQuery("select * from Posts where Id = @0", _connection, i);
++            return _dynamicModel.SingleFromQuery("select * from Posts where Id = @0", _legacyConnection, i);
+         }
+     }
+ }

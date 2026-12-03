@@ -17,6 +17,7 @@ internal sealed class ProviderBehavior(ISqlDialect dialect) : ITransactionStateI
     private static readonly ConditionalWeakTable<Type, Action<DbCommand>> OracleCommands = new();
 
     internal ISqlDialect Dialect => dialect;
+    internal bool IsSqlServer => this == SqlServer;
 
     internal static ProviderBehavior For(DbConnection connection) =>
         Connections.GetValue(connection.GetType(), static type =>

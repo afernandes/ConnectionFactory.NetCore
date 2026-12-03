@@ -28,12 +28,30 @@ public class QueryBenchmarks
         _connection.Open();
         _session = new TramaSqlConnection(_connection, sqlite ? SqliteDialect.Instance : SqlServerDialect.Instance);
         string table = sqlite ? "pedido" : "#pedido";
-        _connection.Execute($"CREATE TABLE {table}(Id BIGINT PRIMARY KEY, Nome varchar(64) NOT NULL)");
-        using (var tx = _connection.BeginTransaction())
+        using (var ddl = _connection.CreateCommand())
         {
-            _connection.Execute($"INSERT INTO {table} (Id, Nome) VALUES (@Id, @Nome)",
-                Enumerable.Range(1, 1000).Select(id => new { Id = (long)id, Nome = $"Pedido {id}" }), tx);
-            tx.Commit();
+            ddl.CommandText = $"CREATE TABLE {table}(Id BIGINT PRIMARY KEY, Nome varchar(64) NOT NULL)";
+            ddl.ExecuteNonQuery();
+        }
+        // Keep both ORMs' parameter binders and materializers cold until the measured query.
+        using (var transaction = _connection.BeginTransaction())
+        using (var insert = _connection.CreateCommand())
+        {
+            insert.Transaction = transaction;
+            insert.CommandText = $"INSERT INTO {table} (Id, Nome) VALUES (@Id, @Nome)";
+            var id = insert.CreateParameter();
+            id.ParameterName = "@Id";
+            insert.Parameters.Add(id);
+            var nome = insert.CreateParameter();
+            nome.ParameterName = "@Nome";
+            insert.Parameters.Add(nome);
+            for (int i = 1; i <= 1000; i++)
+            {
+                id.Value = (long)i;
+                nome.Value = $"Pedido {i}";
+                insert.ExecuteNonQuery();
+            }
+            transaction.Commit();
         }
         _text = $"SELECT Id, Nome FROM {table} WHERE Id <= @Limite ORDER BY Id";
         _parameters = new { Limite = Rows };

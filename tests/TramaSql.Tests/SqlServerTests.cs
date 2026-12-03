@@ -10,6 +10,40 @@ public sealed class SqlServerTests
         new(new SqlConnection(Environment.GetEnvironmentVariable("TRAMASQL_TEST_SQLSERVER")), SqlServerDialect.Instance);
 
     [SqlServerFact]
+    public void Query_ListaComTextoNuloVazioEUnicode_PreservaValorEInicializador()
+    {
+        using var session = Open();
+        var sql = Sql.Text("""
+            SELECT codigo, Nota FROM (VALUES (1, CAST(NULL AS nvarchar(16))), (2, N''), (3, N'açúcar'))
+                AS p(codigo, Nota) ORDER BY codigo
+            """);
+        Assert.Equal(new[] { "pendente", "", "açúcar" }, session.Query<PedidoComNota>(sql).Select(p => p.Nota));
+        Assert.Equal(new string?[] { null, "", "açúcar" }, session.Query<PedidoComNota>(sql,
+            new QueryOptions { StrictMapping = true }).Select(p => p.Nota));
+    }
+
+    [SqlServerFact]
+    public void Query_ListaComInteirosAnulaveis_RespeitaInicializadorENulabilidadeDoSetter()
+    {
+        using var session = Open();
+        var sql = Sql.Text("""
+            SELECT Volumes, Codigo
+            FROM (VALUES (1, CAST(NULL AS int), CAST(10 AS bigint)), (2, 0, 11)) AS p(Id, Volumes, Codigo)
+            ORDER BY Id
+            """);
+        var strict = new QueryOptions { StrictMapping = true };
+        var compatible = session.Query<PedidoComVolumes>(sql);
+        var validated = session.Query<PedidoComVolumes>(sql, strict);
+        Assert.Equal(new int?[] { 7, 0 }, compatible.Select(p => p.Volumes));
+        Assert.Equal(new int?[] { null, 0 }, validated.Select(p => p.Volumes));
+        Assert.Equal(new long?[] { 10, 11 }, validated.Select(p => p.Codigo));
+
+        var error = Assert.Throws<TramaSqlException>(() => session.Query<PedidoComVolumes>(
+            Sql.Text("SELECT 1 AS Volumes, CAST(NULL AS bigint) AS Codigo"), strict));
+        Assert.Contains("ordinal 1, member 'Codigo'", error.Message);
+    }
+
+    [SqlServerFact]
     public void Query_LeitoresAlternadosNoModoCompativel_PreservaInicializadorEConversao()
     {
         using var server = Open();
