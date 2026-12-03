@@ -73,7 +73,7 @@ jobs:
           ./eng/Test-Package.ps1 -PackageDirectory artifacts/package -Framework net10.0
           ./eng/Test-Package.ps1 -PackageDirectory artifacts/package -Framework net10.0 -Provider DependencyInjection
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nuget-packages
           path: |
