@@ -9,7 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/ConnectionFactory/ConnectionFactory.csproj" />
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageReference Include="Dapper" Version="2.1.79" />
+    <PackageReference Include="Dapper" Version="2.1.100" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.0" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.14" />
