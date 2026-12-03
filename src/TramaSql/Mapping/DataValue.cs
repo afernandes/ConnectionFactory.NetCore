@@ -99,6 +99,9 @@ internal static class DataValue
     public static T ReadProperty<T>(IDataRecord row, int ordinal, string member, ObjectProjection projection, int index) =>
         ReadCore<T>(row, ordinal, member, false, projection, index);
 
+    public static T ReadNullProperty<T>(IDataRecord row, int ordinal, string member, ObjectProjection projection, int index) =>
+        ReadNull<T>(row, ordinal, member, false, projection, index);
+
     public static T ReadSqlProperty<T>(IDataRecord row, int ordinal, string member, ObjectProjection projection, int index)
     {
         try

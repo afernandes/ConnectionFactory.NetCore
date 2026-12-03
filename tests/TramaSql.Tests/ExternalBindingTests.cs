@@ -7,6 +7,26 @@ namespace TramaSql.Tests;
 public sealed class ExternalBindingTests
 {
     [Fact]
+    public void BindTo_VinculoAquecidoAlternaDialetos_UsaNomeDoDialetoEValorAtual()
+    {
+        using var db = new SqliteConnection("Data Source=:memory:");
+        db.Open();
+        var parametros = new RegistroComCodigo();
+        ISqlDialect[] dialects = [SqliteDialect.Instance, SqlServerDialect.Instance, new ParameterOnlyDialect()];
+        for (int i = 0; i < 36; i++)
+        {
+            var dialect = dialects[i % dialects.Length];
+            var nome = dialect.ParameterPrefix + nameof(parametros.Id);
+            var sql = Sql.Text(dialect.ParameterPrefix == ":" ? "SELECT :Id" : "SELECT @Id", parametros);
+            parametros.Id = i;
+            using var command = db.CreateCommand();
+            sql.BindTo(command, dialect);
+            Assert.Equal(nome, Assert.Single(command.Parameters.Cast<SqliteParameter>()).ParameterName);
+            Assert.Equal(parametros.Id, command.ExecuteScalar());
+        }
+    }
+
+    [Fact]
     public void BindTo_FragmentoELista_CompartilhaDialetoParametrosETransacao()
     {
         using var db = new SqliteConnection("Data Source=:memory:");
