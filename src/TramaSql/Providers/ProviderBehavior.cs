@@ -7,6 +7,7 @@ namespace TramaSql;
 internal sealed class ProviderBehavior(ISqlDialect dialect) : ITransactionStateInspector
 {
     private static readonly ProviderBehavior Default = new(GenericDialect.Instance);
+    private static readonly ProviderBehavior Postgres = new(GenericDialect.Instance);
     private static readonly ProviderBehavior Sqlite = new(SqliteDialect.Instance);
     private static readonly ProviderBehavior SqlServer = new(SqlServerDialect.Instance);
     private static readonly ProviderBehavior Oracle = new(new ProviderDialect(":", "(SELECT NULL FROM DUAL WHERE 1=0)"));
@@ -17,6 +18,7 @@ internal sealed class ProviderBehavior(ISqlDialect dialect) : ITransactionStateI
     private static readonly ConditionalWeakTable<Type, Action<DbCommand>> OracleCommands = new();
 
     internal ISqlDialect Dialect => dialect;
+    internal bool IsPostgres => this == Postgres;
     internal bool IsSqlServer => this == SqlServer;
 
     internal static ProviderBehavior For(DbConnection connection) =>
@@ -26,6 +28,7 @@ internal sealed class ProviderBehavior(ISqlDialect dialect) : ITransactionStateI
             {
                 switch (current.FullName)
                 {
+                    case "Npgsql.NpgsqlConnection": return Postgres;
                     case "Oracle.ManagedDataAccess.Client.OracleConnection": return Oracle;
                     case "FirebirdSql.Data.FirebirdClient.FbConnection": return Firebird;
                     case "System.Data.SqlServerCe.SqlCeConnection": return Compact;
@@ -57,6 +60,12 @@ internal sealed class ProviderBehavior(ISqlDialect dialect) : ITransactionStateI
             if (command != null) return IsActiveOnCommand(transaction, command);
             using var probe = connection.CreateCommand();
             return IsActiveOnCommand(transaction, probe);
+        }
+        if (IsPostgres)
+        {
+            // Npgsql retains Connection after commit/rollback but IsolationLevel checks readiness.
+            try { _ = transaction.IsolationLevel; }
+            catch (InvalidOperationException) { return false; }
         }
         try { return ReferenceEquals(transaction.Connection, connection); }
         catch (ObjectDisposedException) { return false; }

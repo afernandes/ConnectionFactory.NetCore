@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Description>PostgreSql bulk insert adapter for TramaSql.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../TramaSql/TramaSql.csproj" />
+    <PackageReference Include="Npgsql" Version="8.0.9" />
+    <None Include="../../docs/escritas.md" Pack="true" PackagePath="/README.md" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,9 @@
+db,case,method,n,median_us,mean_us,p95_us,bytes,trips
+PostgreSql,new,TramaSingle,2400,489.0,589.48,1230.4,608.0,-1.0
+PostgreSql,new,DapperScalar,2400,485.5,494.33,660.4,992.0,-1.0
+PostgreSql,new,TramaAuto,2400,214.4,223.32,313.7,240.0,-1.0
+PostgreSql,new,DapperAuto,2400,284.4,292.45,402.4,944.0,-1.0
+PostgreSql,existing,TramaSingle,2400,504.15,703.35,1797.5,416.0,-1.0
+PostgreSql,existing,DapperScalar,2400,483.9,498.75,679.8,800.0,-1.0
+PostgreSql,existing,TramaAuto,2400,212.7,223.08,316.2,48.0,-1.0
+PostgreSql,existing,DapperAuto,2400,276.55,291.56,411.3,800.0,-1.0

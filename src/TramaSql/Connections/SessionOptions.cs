@@ -11,6 +11,7 @@ public sealed record SessionOptions
     public TypeConverters? Converters { get; init; }
     public ITransactionStateInspector? TransactionStateInspector { get; init; }
     public IProviderParameterFactory? ParameterFactory { get; init; }
+    public IBulkInsertProvider? BulkInsertProvider { get; init; }
     public ILogger? Logger { get; init; }
 
     /// <summary>Runs after standard provider configuration and parameter binding, before execution.</summary>

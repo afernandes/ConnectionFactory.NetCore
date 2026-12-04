@@ -1,0 +1,5 @@
+db,columns,rows,case,method,n,before_us,after_us,before_bytes,after_bytes,before_trips,after_trips,paired_ratio,low,high
+SqlServer,2,100,mixed,Ordered,128,1543.9,1611.85,135128.0,135128.0,3.0,3.0,1.00858,0.96701,1.03721
+SqlServer,2,100,mixed,Staged,128,22144.45,22549.15,31520.0,31520.0,8.0,8.0,1.00383,0.98118,1.0262
+SqlServer,2,1000,mixed,Ordered,128,11273.45,11367.2,1305160.0,1305160.0,6.0,6.0,1.00236,0.97947,1.0262
+SqlServer,2,1000,mixed,Staged,128,25409.4,25013.65,125128.0,125128.0,8.0,8.0,0.99855,0.97956,1.01522

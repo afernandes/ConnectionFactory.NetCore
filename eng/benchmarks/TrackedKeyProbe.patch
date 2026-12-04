@@ -1,0 +1,47 @@
+diff --git a/BulkSql.cs b/BulkSql.cs
+index 9a47c4d..1073108 100644
+--- a/BulkSql.cs
++++ b/BulkSql.cs
+@@ -20,14 +20,17 @@ internal sealed class BulkSql<T>
+         if (_guarded == null)
+         {
+             FixedParameters = Columns.All(c => PreparedUpsert.TypeOf(c.Type).HasValue);
+-            _guarded = UniqueKeyProbe.SqlServerGuard(map, KeyProbe!, MissingKey) + Statement;
++            _guarded = (Tracked ? string.Empty : UniqueKeyProbe.SqlServerGuard(map, KeyProbe!, MissingKey)) + Statement;
+         }
+         if (activeTransaction) return _guarded;
+         return _implicit ??= "IF @@TRANCOUNT=0 AND @@OPTIONS & 2=2 SET IMPLICIT_TRANSACTIONS OFF; " + _guarded;
+     }
+
+-    internal BulkSql(TramaSqlConnection session, BulkMap<T> map, BulkOperation operation)
++    internal bool Tracked { get; }
++
++    internal BulkSql(TramaSqlConnection session, BulkMap<T> map, BulkOperation operation, bool tracked = false)
+     {
++        Tracked = map.TableName?.StartsWith('#') == false;
+         if (!Enum.IsDefined(operation)) throw new ArgumentOutOfRangeException(nameof(operation));
+         if (map.TableName == null || map.Columns.Length == 0)
+             throw new ArgumentException("Specify a destination and at least one column.", nameof(map));
+@@ -86,6 +89,13 @@ internal sealed class BulkSql<T>
+         // Qualify names so SQLite cannot interpret an unknown double-quoted identifier as a string literal.
+         string probeFields = Join(Columns, c => $"t.{C(c)}") + (returned == "" ? "" : ", t." + returned);
+         SchemaProbe = $"SELECT {probeFields} FROM {table} t WHERE 1=0";
++        // Bind the PK in the MERGE itself. SQL Server checks the complete key when it
++        // compiles/recompiles the plan, without reading the change history.
++        string SqlServerSource() => Tracked
++            ? $"SELECT {values} WHERE NOT EXISTS (SELECT 1 FROM " +
++                $"CHANGETABLE(VERSION {table}, ({Join(keys, C)}), ({Join(keys, P)})) AS ct WHERE 1=0)"
++            : $"VALUES ({values})";
++
+         Statement = operation switch
+         {
+             BulkOperation.Insert => insert + returning,
+@@ -101,7 +111,7 @@ internal sealed class BulkSql<T>
+                 $"WHEN MATCHED THEN UPDATE SET {Join(mutable, c => $"t.{C(c)} = s.{C(c)}")} " +
+                 $"WHEN NOT MATCHED THEN INSERT ({fields}) VALUES ({Join(Columns, c => $"s.{C(c)}")})",
+             BulkOperation.Upsert when sqlServer =>
+-                $"MERGE INTO {table} WITH (HOLDLOCK) AS t USING (VALUES ({values})) AS s ({fields}) " +
++                $"MERGE INTO {table} WITH (HOLDLOCK) AS t USING ({SqlServerSource()}) AS s ({fields}) " +
+                 $"ON {string.Join(" AND ", keys.Select(c => $"t.{C(c)} = s.{C(c)}"))} " +
+                 $"WHEN MATCHED THEN UPDATE SET {Join(mutable, c => $"{C(c)} = s.{C(c)}")} " +
+                 $"WHEN NOT MATCHED THEN INSERT ({fields}) VALUES ({Join(Columns, c => $"s.{C(c)}")}){output};",

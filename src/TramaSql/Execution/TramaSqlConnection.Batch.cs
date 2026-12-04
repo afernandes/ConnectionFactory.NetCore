@@ -13,12 +13,13 @@ public partial class TramaSqlConnection
         return Run(Sql.Text(sql, iterator.Current), options, "ExecuteMany", lease =>
         {
             int total = 0;
+            var reuse = CreateReusableSink<T>();
             do
             {
                 total = AddAffected(total, lease.Command.ExecuteNonQuery());
                 lease.CompleteItem();
                 if (!iterator.MoveNext()) return total;
-                lease.BindNext(iterator.Current, Dialect);
+                BindItem(lease, iterator.Current, reuse);
                 Options.ConfigureCommand?.Invoke(lease.Command);
             } while (true);
         }, completeOutputsPerItem: true);
@@ -36,6 +37,7 @@ public partial class TramaSqlConnection
         return await RunAsync(Sql.Text(sql, iterator.Current), options, "ExecuteMany", async (lease, token) =>
         {
             int total = 0;
+            var reuse = CreateReusableSink<T>();
             do
             {
                 token.ThrowIfCancellationRequested();
@@ -43,10 +45,27 @@ public partial class TramaSqlConnection
                 lease.CompleteItem();
                 token.ThrowIfCancellationRequested();
                 if (!iterator.MoveNext()) return total;
-                lease.BindNext(iterator.Current, Dialect);
+                BindItem(lease, iterator.Current, reuse);
                 Options.ConfigureCommand?.Invoke(lease.Command);
             } while (true);
         }, cancellationToken, completeOutputsPerItem: true).ConfigureAwait(false);
+    }
+
+    private WriteParameterSink? CreateReusableSink<T>() =>
+        Dialect == SqliteDialect.Instance && Options.ParameterFactory == null && Options.ConfigureCommand == null &&
+        typeof(T).IsSealed && !typeof(System.Collections.IEnumerable).IsAssignableFrom(typeof(T)) &&
+        !typeof(TramaSqlParameter).IsAssignableFrom(typeof(T))
+            ? new WriteParameterSink(Options) : null;
+
+    private void BindItem<T>(CommandLease lease, T item, WriteParameterSink? reuse)
+    {
+        if (reuse == null) lease.BindNext(item, Dialect);
+        else
+        {
+            reuse.Start(lease.Command, null, true);
+            ParameterBinder.Bind(item, reuse, Dialect);
+            reuse.Trim();
+        }
     }
 
     private static int AddAffected(int total, int count) =>

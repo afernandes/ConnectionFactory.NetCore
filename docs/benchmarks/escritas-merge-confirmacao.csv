@@ -1,0 +1,5 @@
+db,rows,phase,reference,n,after_us,reference_us,paired_ratio,low,high
+SqlServer,100,cold,Dapper,18,68973.4,68270.25,1.034,0.94138,1.07946
+SqlServer,100,cold,Before,18,68973.4,71382.25,0.98625,0.91116,1.06051
+PostgreSql,1,warm,Before,1600,361.3,363.75,0.99419,0.98892,1.00025
+PostgreSql,1,warm,Dapper,240,472.6,459.25,1.0641,1.01036,1.09139
