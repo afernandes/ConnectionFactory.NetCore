@@ -1,0 +1,13 @@
+scenario,series,method,reference,paired_ratio,low,high
+existing,Hot,TramaSingle,Dapper,0.94682,0.94158,0.95592
+existing,Hot,TramaSingle,DapperScalar,0.96905,0.95759,0.97491
+existing,Hot,TramaAuto,DapperAuto,0.98194,0.97022,0.99068
+existing,Single,TramaSingle,Dapper,0.98666,0.91312,1.06139
+existing,Single,TramaSingle,DapperScalar,0.94895,0.92659,0.97819
+existing,Single,TramaAuto,DapperAuto,1.00119,0.96059,1.06384
+new,Hot,TramaSingle,Dapper,0.95055,0.94283,0.95679
+new,Hot,TramaSingle,DapperScalar,0.96863,0.96279,0.97602
+new,Hot,TramaAuto,DapperAuto,0.97378,0.96591,0.98094
+new,Single,TramaSingle,Dapper,0.99741,0.88177,1.04236
+new,Single,TramaSingle,DapperScalar,0.95044,0.87031,1.03796
+new,Single,TramaAuto,DapperAuto,0.97571,0.94002,1.02906

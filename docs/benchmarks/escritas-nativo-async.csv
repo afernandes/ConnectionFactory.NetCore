@@ -1,0 +1,17 @@
+db,case,method,n,median_us,mean_us,p95_us,bytes,trips
+SqlServer,new,TramaSingle,2400,320.5,419.0,1043.4,-1.0,-1.0
+SqlServer,new,DapperScalar,2400,301.35,395.84,942.3,-1.0,-1.0
+SqlServer,new,TramaAuto,2400,239.45,330.18,884.2,-1.0,-1.0
+SqlServer,new,DapperAuto,2400,205.05,291.3,792.1,-1.0,-1.0
+PostgreSql,new,TramaSingle,2400,463.2,513.13,827.4,-1.0,-1.0
+PostgreSql,new,DapperScalar,2400,527.35,577.55,902.3,-1.0,-1.0
+PostgreSql,new,TramaAuto,2400,241.15,268.16,405.9,-1.0,-1.0
+PostgreSql,new,DapperAuto,2400,309.6,341.65,523.2,-1.0,-1.0
+SqlServer,existing,TramaSingle,2400,282.2,321.85,546.6,-1.0,-1.0
+SqlServer,existing,DapperScalar,2400,260.45,296.54,502.3,-1.0,-1.0
+SqlServer,existing,TramaAuto,2400,209.6,242.01,401.9,-1.0,-1.0
+SqlServer,existing,DapperAuto,2400,179.4,205.75,346.0,-1.0,-1.0
+PostgreSql,existing,TramaSingle,2400,500.35,595.64,1153.5,-1.0,-1.0
+PostgreSql,existing,DapperScalar,2400,563.1,666.82,1295.2,-1.0,-1.0
+PostgreSql,existing,TramaAuto,2400,258.35,314.5,674.3,-1.0,-1.0
+PostgreSql,existing,DapperAuto,2400,324.6,383.36,761.4,-1.0,-1.0

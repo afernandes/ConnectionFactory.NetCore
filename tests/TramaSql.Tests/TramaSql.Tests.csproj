@@ -23,6 +23,10 @@
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/TramaSql/TramaSql.csproj" />
+    <ProjectReference Include="../../src/TramaSql.SqlServer/TramaSql.SqlServer.csproj" />
+    <ProjectReference Include="../../src/TramaSql.PostgreSql/TramaSql.PostgreSql.csproj" />
+    <ProjectReference Include="../../src/TramaSql.MySql/TramaSql.MySql.csproj" />
+    <ProjectReference Include="../../src/TramaSql.Oracle/TramaSql.Oracle.csproj" />
     <ProjectReference Include="../../src/TramaSql.DependencyInjection/TramaSql.DependencyInjection.csproj" />
   </ItemGroup>
   <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">

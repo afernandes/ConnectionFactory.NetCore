@@ -60,6 +60,7 @@ O diagnóstico C# `TRAMASQL0001` incluído no NuGet sinaliza uma expressão inte
 | Compor filtros e listas para `IN` | `Sql.Interpolated` combina fragmentos parametrizados. `Sql.List` expande a coleção e o dialeto trata o conjunto vazio. | Expansão de coleções em `IN @Ids`, `DynamicParameters` para filtros opcionais e pacote complementar `Dapper.SqlBuilder` para composição. |
 | Ler em streaming ou consumir vários resultados | `StreamAsync<T>` para leitura progressiva. `QueryMultiple` e `QueryMultipleAsync` para conjuntos sucessivos. | `QueryUnbufferedAsync<T>` para leitura progressiva. `QueryMultiple` e `QueryMultipleAsync` com `GridReader`. |
 | Repetir uma escrita parametrizada | `ExecuteMany` e `ExecuteManyAsync` recebem a coleção e reutilizam o comando. | `Execute` e `ExecuteAsync` aceitam uma coleção de objetos de parâmetros. |
+| Batch, bulk e UPSERT | A prévia 8 em desenvolvimento inclui SQL em lotes, mapa de escrita e adaptadores de carga opcionais. | SQL explícito, parâmetros tabulares no SQL Server e extensões separadas como Dapper.AOT e Dapper Plus. |
 | Converter tipos da aplicação | Registro imutável de `TypeConverters`, escolhido por sessão. | Registro estático de handlers por tipo via `SqlMapper.AddTypeHandler`. |
 | Usar DI com vários bancos | Pacote opcional `TramaSql.DependencyInjection` com `AddKeyedTramaSql` para registrar sessões e fábricas por chave. | Métodos de extensão sobre a conexão ADO.NET. A aplicação registra e seleciona a conexão ou a fábrica no contêiner de DI. |
 
@@ -192,6 +193,69 @@ await transacao.CommitAsync(cancellationToken);
 
 Use `Execute` para um DTO, dicionário, `TramaSqlParameter` avulso ou coleção de parâmetros de um só comando. O diagnóstico `TRAMASQL0002` aponta usos de uma coleção de registros nos overloads de texto de `Execute` e `ExecuteAsync`. Para parâmetros em `IN` use `Sql.List`.
 
+### Batch, bulk e UPSERT
+
+**Disponível no código da prévia 8.** Para executar o exemplo abaixo, referencie o [projeto TramaSql](src/TramaSql/TramaSql.csproj) e instale `Microsoft.Data.Sqlite`. O pacote `2.0.0-preview.7` usado na primeira consulta ainda não inclui estes métodos.
+
+| Método síncrono | Método assíncrono | Quando usar |
+|---|---|---|
+| `Upsert` | `UpsertAsync` | Inserir um item ou atualizar suas colunas mutáveis se a chave já existir. |
+| `BulkUpsert` | `BulkUpsertAsync` | Aplicar a mesma regra a uma sequência de itens. |
+| `BulkInsert` | `BulkInsertAsync` | Inserir as colunas do mapa. Pode usar um adaptador de carga nativa. |
+| `BulkUpdate` | `BulkUpdateAsync` | Atualizar registros pela chave e, opcionalmente, por condições adicionais. |
+| `BulkDelete` | `BulkDeleteAsync` | Excluir registros pela chave e pelas condições declaradas. |
+| `ExecuteBatch` | `ExecuteBatchAsync` | Repetir SQL parametrizado para vários objetos ou executar uma sequência de comandos `Sql` em ordem. |
+
+Todos aceitam `WriteOptions`. Os métodos assíncronos aceitam `cancellationToken`. As versões assíncronas das operações bulk recebem `IEnumerable<T>` ou `IAsyncEnumerable<T>`. Para uma sequência de comandos, `ExecuteBatchAsync` aceita `IEnumerable<Sql>` ou `IAsyncEnumerable<Sql>`.
+
+#### UPSERT individual e em lote na mesma transação
+
+Declare a chave no banco e no mapa. O exemplo insere o produto 1, altera seu preço e aplica um lote com uma chave existente e outra nova. O chamador confirma as três operações juntas.
+
+```csharp
+using Microsoft.Data.Sqlite;
+using TramaSql;
+
+await using var conexao = new SqliteConnection("Data Source=:memory:");
+await conexao.OpenAsync();
+await using var transacao = await conexao.BeginTransactionAsync();
+await using var db = TramaSqlConnection.FromTransaction(conexao, transacao);
+
+await db.ExecuteAsync("CREATE TABLE produtos (codigo INTEGER PRIMARY KEY, preco TEXT NOT NULL)");
+var mapa = BulkMap.For<Produto>().Table("produtos")
+    .Key(p => p.Codigo, "codigo")
+    .Column(p => p.Preco, "preco");
+
+db.Upsert(mapa, new Produto(1, 12.30m));
+await db.UpsertAsync(mapa, new Produto(1, 13.00m));
+
+Produto[] produtos = [new(1, 14.20m), new(2, 9.50m)];
+var lote = await db.BulkUpsertAsync(mapa, produtos);
+await transacao.CommitAsync();
+
+Console.WriteLine($"{lote.Submitted} enviados, {lote.Affected} afetados");
+// 2 enviados, 2 afetados
+
+record Produto(int Codigo, decimal Preco);
+```
+
+- **Mapa.** Reutilize o `BulkMap<T>` imutável. Repita `Key` para uma chave composta. `Column` participa da inserção e da atualização. `InsertOnly` preserva o valor original em atualizações. `Match` acrescenta condições em UPDATE e DELETE.
+- **Resultado.** `WriteResult` informa a estratégia, o número de blocos (`Batches`), os itens enviados e as linhas afetadas. `Affected` pode ser nulo e não distingue inserções de atualizações. Em INSERT e UPSERT, `mapa.Returning("codigo")` permite obter `ReturnedKeys` na ordem de entrada nos três bancos abaixo.
+- **Lotes.** `Auto` aplica UPSERTs em ordem. Para grandes conjuntos no SQL Server e no PostgreSQL, `new WriteOptions { Strategy = WriteStrategy.Staged }` usa uma tabela temporária e rejeita chaves repetidas antes de alterar o destino.
+- **Transação.** Com `FromTransaction`, o chamador decide o commit ou o rollback. Sem transação ativa, cada chamada de escrita é atômica para comandos e tabelas transacionais.
+
+#### Como o UPSERT individual valida a chave
+
+O modo padrão detecta alterações incompatíveis no índice entre chamadas, sem Change Tracking. A validação da chave é independente do mapeamento estrito de leitura.
+
+| Banco | Comportamento |
+|---|---|
+| SQL Server | Verifica o índice único no catálogo antes de executar `MERGE WITH (HOLDLOCK)` na mesma chamada. Evite alterações concorrentes de esquema entre a verificação e a escrita. |
+| PostgreSQL | `ON CONFLICT` exige uma chave compatível. Com transação externa, um savepoint permite reverter a operação rejeitada e preservar as anteriores enquanto a conexão estiver utilizável. |
+| SQLite | Reutiliza o comando preparado. O banco verifica a chave de `ON CONFLICT` mesmo após mudanças de esquema. |
+
+[Exemplos de batch, opções e adaptadores](docs/escritas.md) · [Desempenho do UPSERT](#desempenho-do-upsert) · [Medições de INSERT e UPSERT](docs/escritas-desempenho.md)
+
 ## Configuração por sessão
 
 Um pacote externo pode fornecer um dialeto, uma fábrica de parâmetros nativos e um inspetor do estado das transações. A aplicação escolhe as capacidades por sessão. O exemplo PostgreSQL compila o adaptador em outra DLL e associa JSON ao tipo `jsonb` do driver. [Como criar um adaptador](docs/adaptadores-de-provedor.md)
@@ -270,6 +334,82 @@ if (session.Dialect is IIdentityDialect identity)
 Para coletar rastros com OpenTelemetry, registre a fonte `TramaSql` no seu provedor de tracing. Defina `OperationName` com um nome estável. A instrumentação da biblioteca registra duração e tipo de falha sem incluir valores dos parâmetros ou texto SQL.
 
 ## Desempenho
+
+### Desempenho do UPSERT
+
+**No PostgreSQL com transação externa, prefira `UpsertAsync`.** A latência pareada foi cerca de 12% menor que a do Dapper para as duas chaves. A média e o p95 também foram menores. O modo síncrono variou bastante entre rodadas. No SQLite, o TramaSql teve a menor mediana nos quatro casos. No SQL Server, o Dapper sem checagem foi mais rápido.
+
+#### Uma linha com cache aquecido
+
+Medianas em **microssegundos (µs)**, incluindo o commit. O **negrito** indica o menor tempo de cada par. Cada combinação teve 2.400 amostras, com duas colunas inteiras. A coluna *Nova* mede inserção e *Existente* mede atualização.
+
+O Dapper executou SQL parametrizado com um objeto, sem consulta adicional ao catálogo nem savepoint. No PostgreSQL e no SQLite, ambos usaram `ON CONFLICT`. No SQL Server, ambos usaram `MERGE WITH (HOLDLOCK)` e só o TramaSql verificou a unicidade antes da escrita.
+
+**Com transação externa**
+
+| Banco e modo | Nova · TramaSql | Nova · Dapper | Existente · TramaSql | Existente · Dapper |
+|---|---:|---:|---:|---:|
+| PostgreSQL · assíncrono | **463,20** | 527,35 | **500,35** | 563,10 |
+| PostgreSQL · síncrono, 1ª rodada | 1.262,70 | **486,15** | 1.562,00 | **473,20** |
+| PostgreSQL · síncrono, repetição | 489,00 | **485,50** | 504,15 | **483,90** |
+| SQL Server · temporária, síncrono | 220,20 | **205,80** | 219,95 | **204,50** |
+| SQL Server · permanente, síncrono | 323,60 | **288,55** | 307,90 | **266,65** |
+| SQL Server · temporária, assíncrono | 320,50 | **301,35** | 282,20 | **260,45** |
+| SQLite · síncrono | **22,50** | 40,00 | **24,50** | 43,50 |
+
+**Sem transação externa**
+
+| Banco e modo | Nova · TramaSql | Nova · Dapper | Existente · TramaSql | Existente · Dapper |
+|---|---:|---:|---:|---:|
+| PostgreSQL · assíncrono | **241,15** | 309,60 | **258,35** | 324,60 |
+| PostgreSQL · síncrono, 1ª rodada | **213,70** | 285,25 | **209,70** | 280,55 |
+| PostgreSQL · síncrono, repetição | **214,40** | 284,40 | **212,70** | 276,55 |
+| SQL Server · temporária, síncrono | 173,75 | **140,20** | 176,95 | **141,00** |
+| SQL Server · permanente, síncrono | 270,30 | **215,00** | 256,35 | **198,10** |
+| SQL Server · temporária, assíncrono | 239,45 | **205,05** | 209,60 | **179,40** |
+| SQLite · síncrono | **18,90** | 31,10 | **20,60** | 34,60 |
+
+No PostgreSQL síncrono com transação externa, mesmo na repetição o p95 foi de **1.230 µs** para chave nova e **1.798 µs** para existente, contra 660 e 680 µs do Dapper. A causa dos picos ainda não foi isolada.
+
+No SQL Server, a latência para uma chave nova caiu **2,6% em relação à implementação anterior**. Em um teste isolado do mesmo comando preparado, a validação acrescentou 35,75 µs para chave nova e 33,20 µs para existente. Na tabela temporária com transação externa e chave nova, a alocação mediana na thread chamadora foi de **312 B** no TramaSql e 2.048 B no Dapper.
+
+#### Primeira escrita e lotes
+
+Na comparação entre as versões do TramaSql, não houve regressão detectável nos dez cenários de lote com 100 e 1.000 linhas. A repetição dos quatro casos do SQL Server usou 128 pares por caso. Os intervalos de confiança ainda admitem diferenças pequenas.
+
+<details>
+<summary>Ver medianas com cache frio e aquecido nos três bancos (ms)</summary>
+
+Nesta série, o Dapper recebeu um array e todas as operações usaram transação externa. Uma linha usa chave nova e os lotes misturam chaves novas e existentes. *Frio* significa processo novo com conexão já aberta e caches do banco e do sistema preservados. *Temporária* é a estratégia `Staged`. O menor tempo por linha está em negrito.
+
+| Banco | Cache | Linhas | TramaSql ordenado | TramaSql temporária | Dapper original |
+|---|---|---:|---:|---:|---:|
+| SQL Server | Frio | 1 | **49,346** | — | 59,474 |
+| SQL Server | Aquecido | 1 | 0,300 | — | **0,250** |
+| SQL Server | Frio | 100 | **79,336** | 126,732 | 81,802 |
+| SQL Server | Aquecido | 100 | **1,822** | 24,316 | 8,636 |
+| SQL Server | Frio | 1.000 | **214,744** | 232,942 | 304,709 |
+| SQL Server | Aquecido | 1.000 | **15,947** | 35,635 | 103,152 |
+| PostgreSQL | Frio | 1 | **86,312** | — | 110,622 |
+| PostgreSQL | Aquecido | 1 | 7,114 | — | **0,678** |
+| PostgreSQL | Frio | 100 | **47,274** | 71,026 | 64,544 |
+| PostgreSQL | Aquecido | 100 | **4,898** | 7,451 | 21,016 |
+| PostgreSQL | Frio | 1.000 | **68,317** | 70,351 | 155,985 |
+| PostgreSQL | Aquecido | 1.000 | 18,111 | **9,642** | 75,603 |
+| SQLite | Frio | 1 | **15,730** | — | 32,073 |
+| SQLite | Aquecido | 1 | **0,037** | — | 0,065 |
+| SQLite | Frio | 100 | **22,760** | — | 35,496 |
+| SQLite | Aquecido | 100 | **0,283** | — | 0,396 |
+| SQLite | Frio | 1.000 | **23,361** | — | 35,908 |
+| SQLite | Aquecido | 1.000 | **2,044** | — | 2,557 |
+
+</details>
+
+As escritas foram medidas com `Stopwatch` em .NET 10 Release, SQL Server LocalDB 17, PostgreSQL 18 local, SQLite em memória e Dapper 2.1.79. O cronômetro exclui abertura da conexão, início da transação, preparação dos dados e conferência do resultado. Os números descrevem este ambiente e não medem concorrência ou rede remota.
+
+[Relatório e reprodução](docs/upsert-nativo.md) · [CSV síncrono](docs/benchmarks/escritas-nativo-escalar.csv) · [Repetição no PostgreSQL](docs/benchmarks/escritas-nativo-retry.csv) · [CSV assíncrono](docs/benchmarks/escritas-nativo-async.csv) · [Matriz fria e aquecida](docs/benchmarks/escritas-nativo.csv)
+
+### Consultas com listas tipadas
 
 Na rodada de 2 de dezembro de 2026, os dois modos do TramaSql tiveram média inferior à do Dapper nos 16 cenários de listas tipadas em SQLite e SQL Server. O **negrito** marca a menor média de cada linha. As diferenças pequenas devem ser lidas junto com a dispersão. O ensaio usou .NET 10.0.15, BenchmarkDotNet 0.15.8 e um Intel Core i7-12700H com Windows 11. [Relatório e intervalos de confiança](docs/benchmarks/modo-compativel-aquecido.md) · [CSV com médias, desvios e alocações](docs/benchmarks/modo-compativel-aquecido.csv)
 

@@ -1,0 +1,12 @@
+series,method,n,median_us,mean_us,p95_us,bytes,trips
+Single,CheckedAuto,240,275.25,282.54,365.6,1904.0,1.0
+Single,Dapper,240,256.85,265.81,377.1,2080.0,2.0
+Single,DapperAuto,240,199.0,201.29,268.4,1904.0,1.0
+Single,DapperChecked,240,343.8,359.07,488.2,2048.0,2.0
+Single,Mapped,240,319.75,332.25,438.3,440.0,2.0
+Single,TramaAuto,240,239.75,242.13,319.0,272.0,1.0
+Single,TramaSingle,240,307.55,328.87,478.7,416.0,2.0
+Hot,Dapper,2400,146.3,163.35,259.6,2104.0,2.0
+Hot,DapperAuto,2400,101.65,113.66,183.1,1928.0,1.0
+Hot,TramaAuto,2400,117.9,132.51,208.6,296.0,1.0
+Hot,TramaSingle,2400,158.0,183.13,279.0,440.0,2.0

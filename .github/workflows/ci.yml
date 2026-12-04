@@ -73,7 +73,7 @@ jobs:
       - name: Pack and validate public APIs
         shell: pwsh
         run: |
-          foreach ($name in 'TramaSql','TramaSql.DependencyInjection') {
+          foreach ($name in 'TramaSql','TramaSql.DependencyInjection','TramaSql.SqlServer','TramaSql.PostgreSql','TramaSql.MySql','TramaSql.Oracle') {
             $previous = ".api-baseline/src/$name/$name.csproj"
             $comparison = @()
             if (Test-Path -LiteralPath $previous) {

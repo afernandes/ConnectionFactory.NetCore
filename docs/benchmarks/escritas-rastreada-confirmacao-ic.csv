@@ -1,0 +1,4 @@
+scenario,series,method,reference,paired_ratio,low,high
+new,Single,TramaSingle,Dapper,0.98989,0.96864,1.02404
+new,Single,TramaSingle,DapperScalar,0.9896,0.95545,1.03723
+new,Single,TramaAuto,DapperAuto,0.99167,0.94544,1.01673

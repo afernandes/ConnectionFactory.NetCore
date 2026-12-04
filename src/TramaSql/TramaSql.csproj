@@ -13,6 +13,14 @@
     <ProjectReference Include="../TramaSql.Analyzers/TramaSql.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <InternalsVisibleTo Include="TramaSql.Tests" />
     <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <None Include="../../docs/escritas.md;../../docs/escritas-desempenho.md" Pack="true" PackagePath="docs/" />
+    <None Include="../../docs/upsert-sqlserver.md" Pack="true" PackagePath="docs/" />
+    <None Include="../../docs/validacao-upsert.md" Pack="true" PackagePath="docs/" />
+    <None Include="../../docs/upsert-chave-rastreada.md" Pack="true" PackagePath="docs/" />
+    <None Include="../../docs/upsert-padrao.md" Pack="true" PackagePath="docs/" />
+    <None Include="../../docs/upsert-merge.md" Pack="true" PackagePath="docs/" />
+    <None Include="../../docs/upsert-nativo.md" Pack="true" PackagePath="docs/" />
+    <None Include="../../docs/benchmarks/escritas*.csv" Pack="true" PackagePath="docs/benchmarks/" />
     <None Include="../../docs/injecao-de-dependencias.md" Pack="true" PackagePath="docs/" />
     <None Include="../../docs/arquitetura-preview-6.md" Pack="true" PackagePath="docs/" />
     <None Include="../../docs/desempenho-preview-7.md;../../docs/plano-paridade-dapper-preview6.md" Pack="true" PackagePath="docs/" />

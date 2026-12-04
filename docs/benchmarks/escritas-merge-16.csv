@@ -1,0 +1,17 @@
+db,case,method,n,median_us,mean_us,p95_us,bytes,trips
+SqlServer,new,TramaSingle,2400,176.05,188.35,271.1,672.0,2.0
+SqlServer,new,DapperScalar,2400,173.05,182.66,276.6,5896.0,2.0
+SqlServer,new,TramaAuto,2400,136.35,146.52,217.3,528.0,1.0
+SqlServer,new,DapperAuto,2400,128.15,135.55,200.2,5752.0,1.0
+Permanent,new,TramaSingle,2400,240.85,271.84,359.6,648.0,2.0
+Permanent,new,DapperScalar,2400,226.4,253.0,349.4,5872.0,2.0
+Permanent,new,TramaAuto,2400,195.2,210.17,280.4,504.0,1.0
+Permanent,new,DapperAuto,2400,177.6,193.29,260.0,5728.0,1.0
+SqlServer,existing,TramaSingle,2400,184.1,194.31,275.3,672.0,2.0
+SqlServer,existing,DapperScalar,2400,177.9,190.97,274.8,5896.0,2.0
+SqlServer,existing,TramaAuto,2400,143.5,151.08,217.7,528.0,1.0
+SqlServer,existing,DapperAuto,2400,129.3,138.34,199.5,5752.0,1.0
+Permanent,existing,TramaSingle,2400,223.05,251.29,347.7,648.0,2.0
+Permanent,existing,DapperScalar,2400,201.4,230.52,332.6,5872.0,2.0
+Permanent,existing,TramaAuto,2400,180.05,203.83,278.2,504.0,1.0
+Permanent,existing,DapperAuto,2400,158.85,178.73,251.6,5728.0,1.0

@@ -1,0 +1,8 @@
+scenario,series,method,n,median_us,mean_us,p95_us,bytes,trips
+new,Single,CheckedAuto,1200,578.6,564.26,767.5,1904.0,1.0
+new,Single,DapperScalar,1200,507.3,523.33,761.9,2048.0,2.0
+new,Single,TramaSingle,1200,501.3,509.97,727.1,416.0,2.0
+new,Single,Dapper,1200,504.75,513.83,745.3,2080.0,2.0
+new,Single,DapperChecked,1200,556.85,582.24,829.2,2048.0,2.0
+new,Single,TramaAuto,1200,500.15,483.93,670.3,272.0,1.0
+new,Single,DapperAuto,1200,507.1,487.17,671.8,1904.0,1.0
